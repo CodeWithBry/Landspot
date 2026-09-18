@@ -158,14 +158,25 @@ function AddListing() {
                         className="w-full flex flex-col gap-2 py-5 *:font-serif"
                         onSubmit={handleSubmit}>
                         <label
-                            onDragOver={(e: DragEvent<HTMLLabelElement>) => e.preventDefault()}
+                            onDragOver={(e: DragEvent<HTMLLabelElement>) => {
+                                e.preventDefault();
+                                e.currentTarget.style.backgroundColor = "#22D3EE"
+                                e.currentTarget.style.color = "white"
+                            }}
+                            onDragLeave={(e: DragEvent<HTMLLabelElement>) => {
+                                e.preventDefault();
+                                e.currentTarget.style.backgroundColor = "white"
+                                e.currentTarget.style.color = "black"
+                            }}
                             onDrop={(e: DragEvent<HTMLLabelElement>) => {
                                 e.preventDefault();
+                                e.currentTarget.style.backgroundColor = "white"
+                                e.currentTarget.style.color = "black"
                                 if (!e.dataTransfer.files) return;
                                 handleSaveFile(e.dataTransfer.files);
                             }}
                             htmlFor="fileUploader"
-                            className={`${!files.length && "py-10"} max-h-62.5 overflow-hidden w-full flex flex-col justify-center place-items-center border-2 border-primary-300 border-dashed rounded-2xl`}>
+                            className={`${!files.length && "py-10"} max-h-62.5 overflow-hidden w-full flex flex-col justify-center place-items-center border-2 border-primary-300 border-dashed rounded-2xl  transition`}>
                             <input
                                 disabled={isProcessing}
                                 className="hidden"

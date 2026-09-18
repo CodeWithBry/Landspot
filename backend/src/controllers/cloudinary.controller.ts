@@ -40,12 +40,37 @@ export async function uploadProfile(req: Request, res: Response) {
         }
 
         const query = `
-                INSERT INTO profile_images (profile_id, public_id, photo_url, created_at)
+                INSERT INTO profile_images (profile_id, public_id, profile_photo_url, created_at)
                 VALUES ($1, $2, $3, $4)
-                RETURNING photo_url;
+                RETURNING profile_photo_url;
             `;
         const result = await pool.query(query, [profile_id, uploadResult.public_id, uploadResult.secure_url, uploadResult.created_at]);
         sendResponse(res, result.rows[0]);
+    } catch (error) {
+        if (error instanceof Error) sendError(res, error.message);
+        throw error;
+    }
+}
+
+export async function uploadBanner(req: Request, res: Response) {
+    const { profile_id } = req.params;
+    try {
+        const file = req.file as Express.Multer.File;
+        const uploadResult = await new Promise<UploadResult>(
+            (resolve, reject) => uploadProcess(file, `landspot/banner/${req.user?.userId}`, resolve, reject)
+        )
+        const isAlreadyHavePhoto = await pool.query(`SELECT public_id FROM banner_images WHERE profile_id = $1`, [profile_id]);
+        if (isAlreadyHavePhoto.rows.length) {
+            await deleteExistingProfileImage(isAlreadyHavePhoto.rows[0].public_id, req, res);
+        }
+
+        const query = `
+                INSERT INTO banner_images (profile_id, public_id, banner_url, created_at)
+                VALUES ($1, $2, $3, $4)
+                RETURNING banner_url;
+            `;
+        const result = await pool.query(query, [profile_id, uploadResult.public_id, uploadResult.secure_url, uploadResult.created_at]);
+        sendResponse(res, {banner_photo_url: result.rows[0]});
     } catch (error) {
         if (error instanceof Error) sendError(res, error.message);
         throw error;

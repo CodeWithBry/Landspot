@@ -3,6 +3,7 @@ import { pool } from '../db';
 import bcrypt from 'bcryptjs';
 import { sendError, sendResponse } from '../utils/response';
 import { signToken } from '../utils/jwt';
+import { getAgentListing } from './listings.controllers';
 
 export const register = async (req: Request, res: Response) => {
     const { email, user_name, password, role } = req.body;
@@ -168,8 +169,17 @@ export const getProfile = async (req: Request, res: Response) => {
                 p.instagram_acc,
                 p.linkedin_acc,
                 p.website_link,
-                pi.photo_url AS photo_url,
-                u.user_name
+                pi.profile_photo_url AS profile_photo_url,
+                u.user_name,
+                (
+                    SELECT banner_url FROM banner_images
+                    WHERE profile_id = p.profile_id
+                ) AS banner_photo_url,
+                (
+                    SELECT COUNT(*)
+                    FROM followers f
+                    WHERE f.profile_id = p.profile_id
+                ) AS followers
             FROM profiles p
             LEFT JOIN profile_images pi 
                 ON pi.profile_id = p.profile_id
@@ -178,7 +188,6 @@ export const getProfile = async (req: Request, res: Response) => {
             WHERE p.user_id = $1;
         `;
         const result = await pool.query(query, [req.user!.userId]);
-
         if (!result.rows.length) {
             sendError(res, 'User not found', 404);
             return;
@@ -192,12 +201,11 @@ export const getProfile = async (req: Request, res: Response) => {
 
 export const getUsers = async (req: Request, res: Response) => {
     try {
-        console.log("GET USERS START");
         const { last_item, follower_profile_id } = req.body;
         const query = `
             SELECT p.*,
                    pi.public_id,
-                   pi.photo_url,
+                   pi.profile_photo_url,
                    (
                         SELECT COUNT(*)
                         FROM followers f
@@ -224,7 +232,6 @@ export const getUsers = async (req: Request, res: Response) => {
         `;
         const result = await pool.query(query, [follower_profile_id, last_item?.created_at]);
 
-        console.log("GET USERS QUERY FINISHED");
         if (result.rows.length) {
             sendResponse(res, result.rows);
             return;
@@ -232,6 +239,114 @@ export const getUsers = async (req: Request, res: Response) => {
         sendResponse(res, "End of the Lists.");
     } catch (error) {
         console.log("GET USERS ERROR", error);
+        if (error instanceof Error) sendError(res, error.message);
+        throw error;
+    }
+}
+
+export const getUserProfilePreview = async (req: Request, res: Response) => {
+    const { profile_id } = req.body;
+    const { target_profile_id } = req.params;
+    try {
+        const query = `
+            SELECT 
+                p.user_id,
+                p.profile_id,
+                p.role,
+                p.email,
+                p.first_name,
+                p.last_name,
+                p.phone_number,
+                p.bio,
+                p.facebook_acc,
+                p.instagram_acc,
+                p.linkedin_acc,
+                p.website_link,
+                pi.profile_photo_url AS profile_photo_url,
+                u.user_name,
+                EXISTS (
+                    SELECT 1 FROM followers f
+                    WHERE f.profile_id = p.profile_id AND (
+                        $1::UUID IS NOT NULL 
+                        AND f.follower_profile_id = $1 
+                    )
+                ) AS followed,
+                (
+                    SELECT COUNT(*)
+                    FROM followers f
+                    WHERE f.profile_id = p.profile_id
+                ) AS followers
+            FROM profiles p
+            LEFT JOIN profile_images pi 
+                ON pi.profile_id = p.profile_id
+            JOIN users u 
+                ON u.id = p.user_id
+            WHERE p.profile_id = $2;
+        `;
+        const result = await pool.query(query, [profile_id, target_profile_id]);
+        if (!result.rows.length) {
+            sendError(res, 'User not found', 404);
+            return;
+        }
+        sendResponse(res, result.rows[0]);
+    } catch (error) {
+        if (error instanceof Error) sendError(res, error.message);
+        throw error;
+    }
+}
+
+export const getUserListingsPreview = async (req: Request, res: Response) => {
+    const { user_id } = req.params;
+    const { listing } = req.body;
+    try {
+        const query = `
+            SELECT 
+                l.id,
+                l.agent_id,
+                l.agent_name,
+                l.agent_email,
+                l.title,
+                l.description,
+                l.property_type,
+                l.price,
+                l.bedrooms,
+                l.bathrooms,
+                l.address,
+                l.lat,
+                l.lng,
+                l.status,
+                l.created_at,
+                COALESCE(
+                    json_agg(
+                        json_build_object(
+                        'id',                   li.id,
+                        'cloudinary_url',       li.cloudinary_url,
+                        'cloudinary_public_id', li.cloudinary_public_id,
+                        'display_order',        li.display_order
+                        ) ORDER BY li.display_order
+                    ) FILTER (WHERE li.id IS NOT NULL),
+                    '[]'
+                ) AS images
+            FROM listings l
+            JOIN listing_images li ON li.listing_id = l.id
+            WHERE 
+                l.agent_id = $1
+                AND (
+                    $2::timestamptz IS NULL 
+                    OR l.created_at < $2
+                )
+            GROUP BY l.id
+            ORDER BY l.created_at DESC
+            LIMIT 5;
+        `
+        const result = await pool.query(query, [user_id, listing?.created_at]);
+        if (result.rows.length) {
+            sendResponse(res, [...result.rows]);
+            return;
+        }
+
+        sendResponse(res, "End of List");
+    } catch (error) {
         if (error instanceof Error) sendError(res, error.message);
         throw error;
     }

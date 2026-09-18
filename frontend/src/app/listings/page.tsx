@@ -28,7 +28,7 @@ function Listings() {
         bathrooms: 0,
         status: "active"
     });
-    const [listingResult, setListingResult] = useState<Listing[] | undefined | null>(null);
+    const [listingResult, setListingResult] = useState<Listing[]>([]);
     const blankFilterOptions: FilterOptions = {
         property_type: "any",
         min_price: 0,
@@ -57,7 +57,7 @@ function Listings() {
                 setIslastItem(true);
                 return;
             }
-            setListingResult(null);
+            setListingResult([]);
             setNoResult(true);
         } catch (error) {
             setNoResult(true);
@@ -81,7 +81,7 @@ function Listings() {
                 setIslastItem(true);
                 return;
             }
-            setListingResult(null);
+            setListingResult([]);
             setNoResult(true);
         } catch (error) {
             setNoResult(true);

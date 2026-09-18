@@ -5,7 +5,7 @@ import { Eye, Heart, Map, MapPin } from "lucide-react";
 import Link from "next/link";
 import { Dispatch, SetStateAction } from "react";
 
-type Props = { listing: Listing, setListingResult: Dispatch<SetStateAction<Listing[] | undefined | null>> }
+type Props = { listing: Listing, setListingResult: Dispatch<SetStateAction<Listing[]>> }
 
 function ListingCard({ listing, setListingResult }: Props) {
     const { handleFavoriteChange } = useFavorites();
@@ -38,14 +38,14 @@ function ListingCard({ listing, setListingResult }: Props) {
     }
 
     return (
-        <div className="w-[95%] flex lg:flex-row flex-col lg:h-50 h-fit mx-auto mt-2 overflow-hidden rounded-md shadow-sm shrink-0">
-            <div className="relative lg:w-80 w-full">
+        <div className="w-[98%] flex lg:flex-row flex-col lg:h-50 h-fit mx-auto mt-2 rounded-md shadow-sm">
+            <div className="relative lg:w-[25%] w-full shrink-0 ">
                 <span className="absolute top-2 left-2 bg-accent-500 rounded-xl p-3 py-1.5 text-sm font-serif text-white">{listing?.property_type.toUpperCase()}</span>
                 <div
-                    className={`lg:w-full lg:h-full md:w-full w-full h-70`}
+                    className={`lg:w-full lg:h-full md:w-full w-full h-70 rounded-tl-md rounded-tr-md lg:rounded-bl-md lg:rounded-tl-md lg:rounded-tr-none`}
                     style={{ ...imageStyle }} />
             </div>
-            <div className="w-full mx-auto pb-3 h-full flex justify-center place-items-center">
+            <div className="lg:w-[75%] w-full mx-auto pb-3 h-full flex justify-center place-items-center">
                 <div className="w-[95%] h-[90%] flex flex-col">
                     <div className="flex justify-between font-serif">
                         <h1 className="text-xl font-bold truncate w-[60%]">{listing.title}</h1>

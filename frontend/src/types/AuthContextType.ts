@@ -1,4 +1,5 @@
 import { Dispatch, SetStateAction } from "react";
+import { Listing } from "./ListingType";
 
 export type User = {
     user_name: string,
@@ -10,13 +11,16 @@ export type User = {
 
 export type SignupType = (email: string, name: string, password: string, role: "buyer" | "agent",) => Promise<string | undefined>;
 export type LoginType = (email: string, password: string) => void;
-export type LogoutType = () => void; 
+export type LogoutType = () => void;
 export type GetUsersType = (last_item: ProfileType | null, follower_profile_id: string | null, signal: AbortSignal) => Promise<ProfileType[] | undefined>
 export type GetProfileType = () => Promise<ProfileType | null | undefined>
-export type UpdateProfilePicture = (file: File, profile_id: string) => Promise<string | undefined>  
+export type UpdateProfilePicture = (file: File, profile_id: string) => Promise<string | undefined>
+export type UpdateBannerPicture = (file: File, profile_id: string) => Promise<string | undefined>
 export type UpdateProfile = (profile: ProfileType) => void;
 export type FollowType = (follower_id: string, followed_id: string) => Promise<string | undefined>;
 export type UnFollowType = (follower_id: string, followed_id: string) => Promise<string | undefined>;
+export type GetUserProfilePreviewType = (profile_id: string | undefined, target_profile_id: string, signal: AbortSignal) => Promise<undefined | ProfileType>
+export type GetUserListingsPreviewType = (user_id: string, last_item: Listing | null) => Promise<undefined | Listing[]>
 
 export type AuthContextType = {
     loadingAuthentication: boolean,
@@ -30,8 +34,11 @@ export type AuthContextType = {
     logout: LogoutType,
     getProfile: GetProfileType,
     updateProfilePicture: UpdateProfilePicture,
+    updateBannerPicture: UpdateBannerPicture,
     updateProfile: UpdateProfile,
     getUsers: GetUsersType,
+    getUserProfilePreview: GetUserProfilePreviewType,
+    getUserListingsPreview: GetUserListingsPreviewType
     follow: FollowType,
     unFollow: UnFollowType
 
@@ -45,7 +52,8 @@ export type ProfileType = {
     user_name: string;
     first_name: string;
     last_name: string;
-    photo_url: string;
+    profile_photo_url: string;
+    banner_photo_url: string;
     phone_number: string;
     bio: string;
     followers?: number;

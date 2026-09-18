@@ -1,14 +1,15 @@
 import { useAuth } from "@/hooks/useAuth";
 import { ProfileType } from "@/types/AuthContextType";
+import Link from "next/link";
 import { useState } from "react";
 
 function UserCard({ prof }: { prof: ProfileType }) {
   const {profile, follow, unFollow} = useAuth();
   const [getProfile, setGetProfile] = useState<ProfileType>(prof);
   const imageStyle = {
-    backgroundImage: `url("${prof?.photo_url ? prof.photo_url : "./empty-profile.svg"}")`,
+    backgroundImage: `url("${prof?.profile_photo_url ? prof.profile_photo_url : "./empty-profile.svg"}")`,
     backgroundPosition: "center",
-    backgroundSize: "cover"
+    backgroundSize: "cover",
   }
 
   async function handleFollow(isFollowed: boolean) {
@@ -24,11 +25,11 @@ function UserCard({ prof }: { prof: ProfileType }) {
   }
 
   return (
-    <div className="flex flex-col h-fit overflow-hidden rounded-md shadow-md mx-2">
+    <div className="flex flex-col h-fit rounded-md shadow-md mx-2 my-2">
       {/* profile image */}
       <div className="relative w-full border-b-2 border-b-gray-300">
         <div
-          className={`w-full h-50`}
+          className={`w-full h-50 rounded-tl-md rounded-tr-md`}
           style={{ ...imageStyle }} />
       </div>
 
@@ -47,7 +48,9 @@ function UserCard({ prof }: { prof: ProfileType }) {
             onClick={() => {
               if(getProfile.followed != null) handleFollow(getProfile.followed);
             }}>{getProfile.followed ? "Followed" : "Follow"}</button>
-          <button className="btn justify-center text-s font-serif text-center bg-accent-400 text-white">See Profile</button>
+          <Link
+            href={`/users/${prof?.profile_id}`} 
+            className="btn justify-center text-s font-serif text-center bg-accent-400 text-white">See Profile</Link>
         </div>
       </div>
     </div>

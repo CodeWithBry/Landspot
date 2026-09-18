@@ -1,8 +1,10 @@
 "use client"
 
+import DropDown from "@/components/drop-down/DropDown";
 import { navContext } from "@/context/NavigationProvider"
 import { useAuth } from "@/hooks/useAuth";
 import { ProfileType } from "@/types/AuthContextType";
+import { Actions } from "@/types/DropDownType";
 import { NavigationContextType } from "@/types/NavigationContextType";
 import { faFacebook, faInstagram, faLinkedin } from "@fortawesome/free-brands-svg-icons";
 import { faLink } from "@fortawesome/free-solid-svg-icons";
@@ -12,23 +14,83 @@ import { ChangeEvent, MouseEvent, useContext, useEffect, useRef, useState } from
 
 function Profile() {
     const { showMenu, setShowMenu } = useContext(navContext) as NavigationContextType;
-    const { getProfile, updateProfilePicture, updateProfile } = useAuth();
-    const menuRef = useRef<HTMLDivElement | null>(null);
+    const { getProfile, updateProfilePicture, updateBannerPicture, updateProfile } = useAuth();
+    const profileMenuRef = useRef<HTMLDivElement | null>(null);
+    const bannerMenuRef = useRef<HTMLDivElement | null>(null);
     const [isLoading, setIsLoading] = useState<boolean>(true);
     const [isEditing, setIsEditing] = useState<boolean>(false);
-    const [isUploading, setIsUploading] = useState<boolean>(false);
-    const [uploaded, setUploaded] = useState<boolean>(false);
+    const [isProfilePhotoUploading, setIsProfilePhotoUploading] = useState<boolean>(false);
+    const [isBannerUploading, setIsBannerUploading] = useState<boolean>(false);
+    const [isProfilePhotoUploaded, setIsProfilePhotoUploaded] = useState<boolean>(false);
+    const [isBannerUploaded, setIsBannerUploaded] = useState<boolean>(false);
     const [profile, setProfile] = useState<ProfileType | null>(null);
-    const [isMenuVisible, setIsMenuVisible] = useState<boolean>(false);
-    const [menuPosition, setMenuPosition] = useState<{ x: number, y: number }>({ x: 0, y: 0 });
+    const [isProfileMenuVisible, setIsProfileMenuVisible] = useState<boolean>(false);
+    const [isBannerMenuVisible, setIsBannerMenuVisible] = useState<boolean>(false);
+    const [profileMenuPosition, setProfileMenuPosition] = useState<{ x: number, y: number }>({ x: 0, y: 0 });
+    const [bannerMenuPosition, setBannerMenuPosition] = useState<{ x: number, y: number }>({ x: 0, y: 0 });
+    const pfpActions: Actions[] = [
+        {
+            elementType: "lbl",
+            Icon: <Pencil size={10} />,
+            actionName: "Change Photo",
+            htmlFor: "profile-picture",
+            actionPerformed: () => { }
+        },
+        {
+            elementType: "btn",
+            Icon: <Eye size={10} />,
+            actionName: "View Photo",
+            actionPerformed: () => { }
+        },
+        {
+            elementType: "btn",
+            Icon: <Trash size={10} />,
+            actionName: "Delete Photo",
+            actionPerformed: () => { }
+        }
+    ]
+    const bannerActions: Actions[] = [
+        {
+            elementType: "lbl",
+            Icon: <Pencil size={10} />,
+            actionName: "Change Banner",
+            htmlFor: "banner_picture",
+            actionPerformed: () => { }
+        },
+        {
+            elementType: "btn",
+            Icon: <Eye size={10} />,
+            actionName: "View Banner",
+            actionPerformed: () => { }
+        },
+        {
+            elementType: "btn",
+            Icon: <Trash size={10} />,
+            actionName: "Delete Banner",
+            actionPerformed: () => { }
+        }
+    ]
 
-    function handleOnContextMenu(e: MouseEvent<HTMLDivElement>) {
-        e.preventDefault();
-        if (menuRef.current && menuRef.current.contains(e.target as Node)) return;
-        setIsMenuVisible(true);
+    function handleProfilePictureOnClick(e: MouseEvent<HTMLDivElement>) {
+        // e.preventDefault();
+        console.log("hello")
+        if (profileMenuRef.current && profileMenuRef.current.contains(e.target as Node)) return;
+        setIsProfileMenuVisible(true);
         const screenX = window.innerWidth;
         const screenY = window.innerHeight;
-        setMenuPosition({
+        setProfileMenuPosition({
+            x: e.clientX + 200 > screenX ? e.clientX - ((e.clientX + 200) - screenX) : e.clientX,
+            y: e.clientY + 200.86 > screenY ? e.clientY - ((e.clientY + 200.86) - screenY) : e.clientY,
+        });
+    }
+
+    function handleProfileBannerOnClick(e: MouseEvent<HTMLDivElement>) {
+        // e.preventDefault();
+        if (bannerMenuRef.current && bannerMenuRef.current.contains(e.target as Node)) return;
+        setIsBannerMenuVisible(true);
+        const screenX = window.innerWidth;
+        const screenY = window.innerHeight;
+        setBannerMenuPosition({
             x: e.clientX + 200 > screenX ? e.clientX - ((e.clientX + 200) - screenX) : e.clientX,
             y: e.clientY + 200.86 > screenY ? e.clientY - ((e.clientY + 200.86) - screenY) : e.clientY,
         });
@@ -42,21 +104,39 @@ function Profile() {
     }
 
     async function handleOnPictureChange(e: ChangeEvent<HTMLInputElement>) {
-        setIsUploading(true);
-        setUploaded(false);
+        setIsProfilePhotoUploading(true);
+        setIsProfilePhotoUploaded(false);
         try {
             const file: File | null = e.target?.files ? e.target.files[0] : null;
             if (file && profile) {
                 const result = await updateProfilePicture(file, profile.profile_id);
-                if (result) setProfile(prev => prev ? ({ ...prev, photo_url: result }) : null);
+                if (result) setProfile(prev => prev ? ({ ...prev, profile_photo_url: result }) : null);
             }
         } catch (error) {
             throw error;
         } finally {
-            setIsUploading(false);
-            setUploaded(true);
+            setIsProfilePhotoUploading(false);
+            setIsProfilePhotoUploaded(true);
         }
     }
+
+    async function handleOnBannerChange(e: ChangeEvent<HTMLInputElement>) {
+        setIsBannerUploading(true);
+        setIsBannerUploaded(false);
+        try {
+            const file: File | null = e.target?.files ? e.target.files[0] : null;
+            if (file && profile) {
+                const result = await updateBannerPicture(file, profile.profile_id);
+                if (result) setProfile(prev => prev ? ({ ...prev, banner_photo_url_photo_url: result }) : null);
+            }
+        } catch (error) {
+            throw error;
+        } finally {
+            setIsBannerUploading(false);
+            setIsBannerUploaded(true);
+        }
+    }
+
 
     async function handleSaveChanged() {
         if (profile) updateProfile(profile);
@@ -79,22 +159,27 @@ function Profile() {
     }, [])
 
     useEffect(() => {
-        if (menuRef.current) {
-            function handleClickOutside(event: globalThis.MouseEvent) {
-                if (menuRef.current && (!menuRef.current.contains(event.target as Node))) {
-                    setIsMenuVisible(false);
+        if (profileMenuRef.current) {
+            function profileClickOutside(event: globalThis.MouseEvent) {
+                if (profileMenuRef.current && (!profileMenuRef.current.contains(event.target as Node))) {
+                    setIsProfileMenuVisible(false);
+                }
+            }
+            function bannerClickOutside(event: globalThis.MouseEvent) {
+                if (bannerMenuRef.current && (!bannerMenuRef.current.contains(event.target as Node))) {
+                    setIsBannerMenuVisible(false);
                 }
             }
 
-            document.addEventListener("mousedown", handleClickOutside);
-            return () => document.removeEventListener("mousedown", handleClickOutside);
+            document.addEventListener("mousedown", profileClickOutside);
+            document.addEventListener("mousedown", bannerClickOutside);
+            return () => {
+                document.removeEventListener("mousedown", profileClickOutside);
+                document.removeEventListener("mousedown", bannerClickOutside);
+            }
 
         }
-    }, [menuRef.current])
-
-    useEffect(() => {
-        console.log(profile?.photo_url)
-    }, [profile])
+    }, [profileMenuRef.current])
 
     return (
         <section className="w-full h-full flex justify-center overflow-x-hidden overflow-y-scroll z-0">
@@ -170,48 +255,46 @@ function Profile() {
 
                 {/* Contents */}
                 <div className={`flex flex-col w-full h-fit my-2  ${isLoading && "hidden"}`}>
+                    {/* Banner Photo */}
+                    <div 
+                        className="flex justify-center items-center w-full h-70 "
+                        onClick={handleProfileBannerOnClick}>
+
+                        {
+                            profile?.banner_photo_url ?
+                                <img src={profile?.banner_photo_url} alt="banner_photo" className="mx-10 my-2 object-cover h-full w-full rounded-md shadow-sm" /> :
+                                <label
+                                    htmlFor=""
+                                    className="w-full h-full bg-gray-200 flex justify-center items-center mx-10 rounded-md">
+                                    <p className="text-xs w-fit text-gray-400">No Banner Photo.</p>
+                                </label>
+                        }
+                        <DropDown menuRef={bannerMenuRef} isMenuVisible={isBannerMenuVisible} menuPosition={bannerMenuPosition} actions={bannerActions} />
+
+                        <input
+                            type="file"
+                            accept="images"
+                            id="banner_picture"
+                            className="hidden"
+                            onChange={handleOnBannerChange} />
+                    </div>
                     {/* Profile Image and Names */}
                     <div className="flex flex-col md:flex-row gap-4 mx-10 my-4">
                         <div
-                            className="w-full bg-gray-300 h-60 md:w-40 md:h-40 flex shrink-0 justify-center items-center border-3 border-gray-500 md:rounded-full md:overflow-hidden"
-                            onContextMenu={handleOnContextMenu} >
+                            className="w-full bg-gray-300 h-60 md:w-40 md:h-40 flex shrink-0 justify-center items-center border-3 border-gray-500 md:rounded-full md:overflow-hidden cursor-pointer"
+                            onClick={handleProfilePictureOnClick} >
                             {/* <label className="absolute w-full h-full flex justify-center items-center opacity-0 bg-semi-transparent hover:opacity-100 transition-all" htmlFor="profile-picture">
                                 <Pencil className="w-auto h-[40%]" scale={1} />
                             </label> */}
                             {
-                                isUploading && !uploaded ?
+                                isProfilePhotoUploading && !isProfilePhotoUploaded ?
                                     <div className="w-full h-full flex justify-center items-center">
                                         <div className="border-5 border-accent-500 border-b-transparent w-12 h-12 bg-transparent animate-spin rounded-full" />
                                     </div> :
-                                    <img src={profile?.photo_url ?? "/empty-profile.svg"} alt="profile-picture" className="w-auto h-full " />
+                                    <img src={profile?.profile_photo_url ?? "/empty-profile.svg"} alt="profile-picture" className="w-auto h-full object-cover" />
                             }
+                            <DropDown menuRef={profileMenuRef} isMenuVisible={isProfileMenuVisible} menuPosition={profileMenuPosition} actions={pfpActions} />
 
-                            <div
-                                ref={menuRef}
-                                className={`rounded-md shadow-md absolute bg-white ${isMenuVisible ? 'block' : 'hidden'}`}
-                                style={{
-                                    left: menuPosition.x,
-                                    top: menuPosition.y
-                                }} >
-                                <label
-                                    htmlFor="profile-picture"
-                                    className="btn w-full px-2 py-2 flex items-center gap-2 hover:bg-gray-300">
-                                    <Pencil size={10} />
-                                    Change Photo
-                                </label>
-                                <button
-                                    className="btn w-full px-2 py-2 flex items-center gap-2 hover:bg-gray-300"
-                                    onClick={() => { }}>
-                                    <Eye size={10} />
-                                    View Photo
-                                </button>
-                                <button
-                                    className="btn w-full px-2 py-2 flex items-center gap-2 hover:bg-gray-300"
-                                    onClick={() => { }}>
-                                    <Trash size={10} />
-                                    Delete Photo
-                                </button>
-                            </div>
                             <input
                                 type="file"
                                 accept="images"
@@ -356,7 +439,7 @@ function Profile() {
                                     </label>
                                 </div>
                                 {
-                                    profile?.website_link ? <iframe src={`${profile.website_link}`} className="w-full h-120 bg-gray-200 rounded-md flex justify-center items-center"/> : <div className="w-full h-30 bg-gray-200 rounded-md flex justify-center items-center">
+                                    profile?.website_link ? <iframe src={`${profile.website_link}`} className="w-full h-120 bg-gray-200 rounded-md flex justify-center items-center" /> : <div className="w-full h-30 bg-gray-200 rounded-md flex justify-center items-center">
                                         No Website
                                     </div>
                                 }

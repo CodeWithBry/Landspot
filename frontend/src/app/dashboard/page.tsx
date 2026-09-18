@@ -26,7 +26,13 @@ export default function Dashboard() {
         try {
             if (user) {
                 const result = await loadMyListings(user, myListings[myListings.length - 1]);
-                if (result?.length && !(typeof result === "string")) setMyListings([...result]);
+                if (result?.length && !(typeof result === "string")) setMyListings(prev => {
+                    if(fetchAgain) {
+                        return [...prev, ...result]
+                    }
+
+                    return [...result]
+                });
                 else {
                     setIsLastItem(true);
                 }

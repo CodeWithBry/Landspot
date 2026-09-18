@@ -9,6 +9,7 @@ import { ProfileType } from "@/types/AuthContextType";
 import { NavigationContextType } from "@/types/NavigationContextType"
 import { Menu, Search, User2, X } from "lucide-react";
 import { useContext, useEffect, useState } from "react"
+import UserCard from "@/components/user/UserCard";
 
 function Users() {
     const [val, debounceVal, setDebounceVal] = useDebounce();
@@ -47,7 +48,6 @@ function Users() {
     }
 
     useEffect(() => {
-        if(!profile?.profile_id) return;
         const controller = new AbortController();
 
         fetchUsers(
@@ -59,7 +59,7 @@ function Users() {
         return () => {
             controller.abort();
         };
-    }, [profile?.profile_id])
+    }, [])
 
     return <>
         <section className="w-full h-full relative flex justify-center overflow-hidden overflow-y-auto">
@@ -106,14 +106,14 @@ function Users() {
                     </div>
                 </header>
 
-                <div className="w-[90%] py-2 px-px h-full relative overflow-x-hidden mx-auto gap-2">
-                    <div className={`w-full h-[90%] ${userLists.length > 0 && !(typeof userLists === "string") ? "grid" : "flex"} grid-cols-[repeat(auto-fill,minmax(230px,1fr))] mx-auto gap-2`}>
+                <div className="w-[90%] py-2 px-px h-full relative mx-auto gap-2">
+                    <div className={`w-full h-[90%] overflow-x-hidden ${userLists.length > 0 && !(typeof userLists === "string") ? "grid" : "flex"} grid-cols-[repeat(auto-fill,minmax(230px,1fr))] mx-auto gap-2`}>
                         {
                             isFetching ?
                                 Array.from({ length: 6 }).map((_, idx) => <AgentSkeleton key={idx} />) :
-                                userLists.length > 0 && !(typeof userLists === "string") ?
+                                userLists.length > 0 ?
                                     userLists.map((profile) =>
-                                        <AgentCard key={profile.user_id} prof={profile} />) :
+                                        <UserCard key={profile.user_id} prof={profile} />) :
                                     <div className="w-full h-full flex flex-col place-items-center gap-2 font-serif">
                                         <div className="w-full h-full justify-center flex flex-col place-items-center gap-2 font-serif text-gray-500">
                                             <User2 size={38} />

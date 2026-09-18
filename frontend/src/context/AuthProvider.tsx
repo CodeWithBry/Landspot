@@ -1,6 +1,7 @@
 'use client'
 import { api } from "@/lib/api";
-import { AuthContextType, FollowType, GetUsersType, LoginType, ProfileType, SignupType, User } from "@/types/AuthContextType";
+import { AuthContextType, FollowType, GetUserListingsPreviewType, GetUserProfilePreviewType, GetUsersType, LoginType, ProfileType, SignupType, User } from "@/types/AuthContextType";
+import { Listing } from "@/types/ListingType";
 import { useRouter } from "next/navigation";
 import { createContext, ReactNode, useEffect, useState } from "react";
 
@@ -76,8 +77,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             const result = await api.post(`/api/cloudinary/upload-profile/${profile_id}`, formData, {
                 headers: { "Content-Type": "singlepart/form-data" }
             });
-            const { photo_url } = result.data.data as { photo_url: string };
-            return photo_url;
+            const { profile_photo_url } = result.data.data as { profile_photo_url: string };
+            return profile_photo_url;
+        } catch (error) {
+            console.log(error);
+        }
+    }
+
+    const updateBannerPicture = async (file: File, profile_id: string): Promise<string | undefined> => {
+        try {
+            const formData = new FormData();
+            formData.append("image", file);
+            const result = await api.post(`/api/cloudinary/upload-banner/${profile_id}`, formData, {
+                headers: { "Content-Type": "singlepart/form-data" }
+            });
+            const { banner_photo_url } = result.data.data as { banner_photo_url: string };
+            return banner_photo_url;
         } catch (error) {
             console.log(error);
         }
@@ -86,6 +101,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const updateProfile = async (profile: ProfileType) => {
         try {
             await api.post(`/api/auth/update-profile`, { ...profile });
+        } catch (error) {
+            console.log(error);
+        }
+    }
+
+    const getUserProfilePreview = async (profile_id: string | undefined, target_profile_id: string, signal: AbortSignal): Promise<undefined | ProfileType> => {
+        try {
+            const getProfile = await api.post(`/api/auth/get-user-profile-preview/${target_profile_id}`, { profile_id }, { signal });
+            const { data } = getProfile.data;
+            return data;
+        } catch (error) {
+            console.log(error);
+        }
+    }
+
+    const getUserListingsPreview: GetUserListingsPreviewType = async (user_id, last_item) => {
+        try {
+            const result = await api.post(`/api/auth/get-user-listings-preview/${user_id}`, { last_item });
+            return result.data.data;
         } catch (error) {
             console.log(error);
         }
@@ -101,7 +135,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     const unFollow: FollowType = async (follower_id: string, followed_id: string): Promise<string | undefined> => {
-        console.log(follower_id, followed_id)
         try {
             const res = await api.post(`/api/auth/unfollow`, { follower_id, followed_id });
             return res.data.data
@@ -126,9 +159,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 setIsDataLoaded(true)
             })
         setIsDataLoaded(true);
-    }, [])
+    }, [user?.id])
 
-    return <AuthContext.Provider value={{ loadingAuthentication, failedToAuthenticate, setFailedToAuthenticate, user, profile, isDataLoaded, signup, login, logout, getUsers, getProfile, updateProfilePicture, updateProfile, follow, unFollow }}>
+    return <AuthContext.Provider value={{ loadingAuthentication, failedToAuthenticate, setFailedToAuthenticate, user, profile, isDataLoaded, signup, login, logout, getUsers, getProfile, updateProfilePicture, updateBannerPicture, updateProfile, getUserProfilePreview, getUserListingsPreview, follow, unFollow }}>
         {children}
     </AuthContext.Provider>
 }

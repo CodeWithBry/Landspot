@@ -3,7 +3,7 @@
 import { navContext } from "@/context/NavigationProvider";
 import { useAuth } from "@/hooks/useAuth";
 import { NavigationContextType } from "@/types/NavigationContextType";
-import { Bell, Heart, LayoutDashboard, LogIn, LogOut, LucideIcon, Map, User2, X, Menu, User, List, Users, Settings, Mail, SoapDispenserDroplet } from "lucide-react";
+import { Heart, LayoutDashboard, LogIn, LogOut, LucideIcon, Map, User2, X, Menu, User, List, Users, Settings, Mail, SoapDispenserDroplet } from "lucide-react";
 import { useContext, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useClickOutside } from "@/hooks/useClickOutside";
@@ -32,9 +32,9 @@ export function Sidebar() {
     const [showUserMenu, setShowUserMenu] = useState<boolean>(false);
 
     useClickOutside(userMenuRef, () => showUserMenu ? setShowUserMenu(false) : null);
-    
+
     useEffect(() => {
-        if(getUnseenEmailsLength && user?.id) getUnseenEmailsLength(setUnseenMailsLength);
+        if (getUnseenEmailsLength && user?.id) getUnseenEmailsLength(setUnseenMailsLength);
     }, [getUnseenEmailsLength, user?.id])
 
     return (
@@ -60,9 +60,9 @@ export function Sidebar() {
                                 const element = <li key={tab.tabName} className="list-none group">
                                     <Link href={tab.tabPath} className={`flex gap-1 w-full font-serif font-semibold rounded-md px-2 py-2 relative place-items-center md:text-m cursor-pointer text-md hover:text-accent-500 transition-all ${isActive ? "text-white bg-accent-400 hover:text-white hover:opacity-75" : "text-black"}`}>
                                         <Icon size={15} />
-                                        {showMenu ? 
-                                            tab.tabName : 
-                                            <span className="w-fit h-fit px-2 py-1.25 font-serif absolute left-[160%] top-[50%] translate-y-[-50%] rounded-sm text-xs text-gray-500 bg-gray-200 shadow-md opacity-0 transition-all duration-200 hidden group-hover:block group-hover:opacity-100">{tab.tabName}</span>    
+                                        {showMenu ?
+                                            tab.tabName :
+                                            <span className="w-fit h-fit px-2 py-1.25 font-serif absolute left-[160%] top-[50%] translate-y-[-50%] rounded-sm text-xs text-gray-500 bg-gray-200 shadow-md opacity-0 transition-all duration-200 hidden group-hover:block group-hover:opacity-100">{tab.tabName}</span>
                                         }
 
                                         {
@@ -121,7 +121,7 @@ export function Sidebar() {
                                 <button
                                     onClick={() => setShowUserMenu(prev => !prev)}
                                     className={`${showMenu ? "w-full px-3 py-2 border-2" : "w-fit justify-center"} flex shrink-0 gap-2 place-items-center   cursor-pointer relative  rounded-md`}>
-                                    <img src={profile?.photo_url ? profile.photo_url : '/empty-profile.svg'} className="w-6.5 h-6.5 rounded-md shadow-md " />
+                                    <img src={profile?.profile_photo_url ? profile.profile_photo_url : '/empty-profile.svg'} className="w-6.5 h-6.5 rounded-md shadow-md object-cover" />
                                     <p className={`${showMenu ? 'block' : 'hidden'} font-semibold font-serif text-xs md:text-sm truncate`}>{user?.user_name}</p>
                                 </button>
                             </div>

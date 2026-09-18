@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { follow, getProfile, getUser, getUsers, login, logOut, register, unFollow, updateProfile } from "../controllers/auth.controller";
+import { follow, getProfile, getUser, getUserListingsPreview, getUserProfilePreview, getUsers, login, logOut, register, unFollow, updateProfile } from "../controllers/auth.controller";
 import { requireAuth } from "../middleware/auth.middleware";
 
 const router = Router();
@@ -11,6 +11,8 @@ router.get('/get-user', requireAuth, getUser);
 router.get('/get-profile', requireAuth, getProfile);
 router.post('/get-users', getUsers);
 router.post('/update-profile', requireAuth, updateProfile);
+router.post('/get-user-profile-preview/:target_profile_id', requireAuth, getUserProfilePreview);
+router.post('/get-user-listings-preview/:user_id', requireAuth, getUserListingsPreview);
 router.post('/follow', follow);
 router.post('/unfollow', unFollow);
 
