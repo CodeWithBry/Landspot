@@ -3,5 +3,5 @@ export type Actions = {
     htmlFor?: string
     Icon: JSX.Element,
     actionName: string,
-    actionPerformed: () => void;
+    actionPerformed?: () => void;
 }

@@ -8,7 +8,7 @@ import { Listing } from "../types/listings";
 export async function getFavorites(req: Request, res: Response) {
     const body = req.body as {last_item: Listing} | null;
     const last_item = body?.last_item ?? null;
-    console.log(last_item?.created_at)
+    console.log(req.user!.userId)
     try {
         const query = `
             SELECT 
@@ -36,17 +36,17 @@ export async function getFavorites(req: Request, res: Response) {
                     ) FILTER (WHERE li.id IS NOT NULL),
                     '[]'::json
                 ) AS images
-            FROM listings l
+            FROM favorites f
+            JOIN listings l ON l.id = f.listing_id
             LEFT JOIN listing_images li ON li.listing_id = l.id
-            JOIN favorites f ON f.user_id = $1
             WHERE 
-                li.listing_id = f.listing_id
+                f.user_id = $1
                 AND (
                     $2::timestamptz IS NULL 
                     OR f.created_at < $2
                 )
             GROUP BY l.id, f.created_at
-            LIMIT 1;
+            LIMIT 5;
         `
         const result = await pool.query(query, [req.user!.userId, last_item?.created_at]);
         if(result.rows.length) {

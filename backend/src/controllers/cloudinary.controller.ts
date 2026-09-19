@@ -36,7 +36,7 @@ export async function uploadProfile(req: Request, res: Response) {
         )
         const isAlreadyHavePhoto = await pool.query(`SELECT public_id FROM profile_images WHERE profile_id = $1`, [profile_id]);
         if (isAlreadyHavePhoto.rows.length) {
-            await deleteExistingProfileImage(isAlreadyHavePhoto.rows[0].public_id, req, res);
+            await deletePhoto(isAlreadyHavePhoto.rows[0].public_id, res, "profile_images");
         }
 
         const query = `
@@ -61,16 +61,17 @@ export async function uploadBanner(req: Request, res: Response) {
         )
         const isAlreadyHavePhoto = await pool.query(`SELECT public_id FROM banner_images WHERE profile_id = $1`, [profile_id]);
         if (isAlreadyHavePhoto.rows.length) {
-            await deleteExistingProfileImage(isAlreadyHavePhoto.rows[0].public_id, req, res);
+            await deletePhoto(isAlreadyHavePhoto.rows[0].public_id, res, "banner_images");
         }
 
         const query = `
                 INSERT INTO banner_images (profile_id, public_id, banner_url, created_at)
                 VALUES ($1, $2, $3, $4)
-                RETURNING banner_url;
+                RETURNING banner_url as banner_photo_url;
             `;
         const result = await pool.query(query, [profile_id, uploadResult.public_id, uploadResult.secure_url, uploadResult.created_at]);
-        sendResponse(res, {banner_photo_url: result.rows[0]});
+        console.log(result.rows[0])
+        sendResponse(res, result.rows[0]);
     } catch (error) {
         if (error instanceof Error) sendError(res, error.message);
         throw error;
@@ -107,22 +108,9 @@ export async function uploadFiles(req: Request, res: Response) {
         )
         sendResponse(res, uploaded);
     } catch (error) {
-        console.log(error);
+        if (error instanceof Error) sendError(res, error.message);
         throw error;
     }
-}
-
-export const deleteExistingProfileImage = async (public_id: string, req: Request, res: Response) => {
-    if (!public_id) {
-        sendError(res, 'publicId is required');
-        return
-    }
-
-    await cloudinary.uploader.destroy(public_id);
-    await pool.query(`
-        DELETE FROM profile_images
-        WHERE public_id = $1
-    `, [public_id]);
 }
 
 export const deleteListingImage = async (
@@ -143,7 +131,45 @@ export const deleteListingImage = async (
             [publicId]
         )
         sendResponse(res, { message: 'Image deleted' })
-    } catch (err) {
-        throw err
+    } catch (error) {
+        if (error instanceof Error) sendError(res, error.message);
+        throw error;
     }
+}
+
+export const deleteProfilePhoto = async (req: Request, res: Response) => {
+    const { profile_id } = req.params as { profile_id: string };
+    try {
+        const { public_id } = (await pool.query('SELECT public_id FROM profile_images WHERE profile_id = $1', [profile_id])).rows[0];
+        await deletePhoto(public_id, res, "profile_images");
+        sendResponse(res, "Successfully deleted");
+    } catch (error) {
+        if (error instanceof Error) sendError(res, error.message);
+        throw error;
+    }
+}
+
+export const deleteBannerPhoto = async (req: Request, res: Response) => {
+    const { profile_id } = req.params as { profile_id: string };
+    try {
+        const { public_id } = (await pool.query('SELECT public_id FROM banner_images WHERE profile_id = $1', [profile_id])).rows[0];
+        await deletePhoto(public_id, res, "banner_images");
+        sendResponse(res, "Successfully deleted");
+    } catch (error) {
+        if (error instanceof Error) sendError(res, error.message);
+        throw error;
+    }
+}
+
+export const deletePhoto = async (public_id: string | null, res: Response, table: string) => {
+    if (!public_id) {
+        sendError(res, 'publicId is required');
+        return
+    }
+
+    await cloudinary.uploader.destroy(public_id);
+    await pool.query(`
+        DELETE FROM ${table}
+        WHERE public_id = $1
+    `, [public_id]);
 }

@@ -244,6 +244,57 @@ export const getUsers = async (req: Request, res: Response) => {
     }
 }
 
+export const searchUsers = async (req: Request, res: Response) => {
+    try {
+        const { query } = req.params as { query: string };
+        const { profile_id, last_item } = req.body;
+        console.log(last_item ? "last: " + last_item?.created_at : new Date())
+        const result = await pool.query(`
+            SELECT p.*,
+                   pi.public_id,
+                   pi.profile_photo_url,
+                   (
+                        SELECT COUNT(*)
+                        FROM followers f
+                        WHERE f.profile_id = p.profile_id
+                   ) AS followers,
+                   EXISTS (
+                        SELECT 1 FROM followers f
+                        WHERE f.profile_id = p.profile_id AND (
+                            $1::UUID IS NOT NULL 
+                            AND f.follower_profile_id = $1 
+                        )
+                   ) AS followed
+            FROM profiles p
+            LEFT JOIN profile_images pi ON p.profile_id = pi.profile_id
+            WHERE 
+                (
+                    p.user_name ILIKE $2
+                    OR p.first_name ILIKE $2
+                    OR p.last_name ILIKE $2
+                    OR concat(p.first_name, ' ', p.last_name) ILIKE $2
+                ) AND (
+                    $3::timestamptz IS NULL 
+                    OR p.created_at < $3
+                ) AND (
+                    $1::UUID IS NULL
+                    OR p.profile_id != $1 
+                )
+            ORDER BY p.created_at DESC
+            LIMIT 10; 
+        `, [profile_id, `%${query}%`, last_item?.created_at ?? new Date()]);
+        if (result.rows.length) {
+            sendResponse(res, result.rows);
+            return;
+        }
+        sendResponse(res, "End of the Lists.");
+    } catch (error) {
+        console.log("GET USERS ERROR", error);
+        if (error instanceof Error) sendError(res, error.message);
+        throw error;
+    }
+}
+
 export const getUserProfilePreview = async (req: Request, res: Response) => {
     const { profile_id } = req.body;
     const { target_profile_id } = req.params;
@@ -264,6 +315,10 @@ export const getUserProfilePreview = async (req: Request, res: Response) => {
                 p.website_link,
                 pi.profile_photo_url AS profile_photo_url,
                 u.user_name,
+                (
+                    SELECT banner_url FROM banner_images
+                    WHERE profile_id = p.profile_id
+                ) AS banner_photo_url,
                 EXISTS (
                     SELECT 1 FROM followers f
                     WHERE f.profile_id = p.profile_id AND (

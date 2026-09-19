@@ -127,8 +127,8 @@ function Listings() {
     return (<>
         <FilterBox {...filterBoxArgs} />
         <section className="w-full h-full relative flex justify-center overflow-hidden overflow-y-auto">
-            <div className="max-w-300 w-full h-full flex flex-col mx-5">
-                <header className="flex flex-col md:flex-row md:items-center gap-2 md:my-10 my-2 mx-5">
+            <div className="max-w-300 w-full h-full flex flex-col">
+                <header className="flex flex-col md:flex-row md:items-center gap-2 md:my-10 my-4 mx-5">
                     <h2 className="text-black font-serif sm:text-2xl text-xl font-bold flex gap-2 place-items-center">
                         <button
                             onClick={() => setShowMenu(prev => !prev)}

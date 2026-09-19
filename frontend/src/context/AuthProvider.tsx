@@ -1,6 +1,6 @@
 'use client'
 import { api } from "@/lib/api";
-import { AuthContextType, FollowType, GetUserListingsPreviewType, GetUserProfilePreviewType, GetUsersType, LoginType, ProfileType, SignupType, User } from "@/types/AuthContextType";
+import { AuthContextType, FollowType, GetUserListingsPreviewType, GetUsersType, LoginType, ProfileType, SignupType, User } from "@/types/AuthContextType";
 import { Listing } from "@/types/ListingType";
 import { useRouter } from "next/navigation";
 import { createContext, ReactNode, useEffect, useState } from "react";

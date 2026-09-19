@@ -19,7 +19,7 @@ function DropDown({
     return (
         <div
             ref={menuRef}
-            className={`rounded-md shadow-md absolute bg-white ${isMenuVisible ? 'block' : 'hidden'}`}
+            className={`rounded-md shadow-md absolute bg-white z-1 ${isMenuVisible ? 'block' : 'hidden'}`}
             style={{
                 left: menuPosition.x,
                 top: menuPosition.y

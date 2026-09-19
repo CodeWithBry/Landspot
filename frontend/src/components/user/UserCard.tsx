@@ -36,7 +36,7 @@ function UserCard({ prof }: { prof: ProfileType }) {
       {/* profile contents */}
       <div className="flex flex-col p-3 gap-3">
         <div className="w-full flex flex-col items-baseline gap-px ml-1">
-          <h3 className="font-serif text-lg font-semibold text-left w-full">{getProfile?.user_name ? getProfile.user_name : getProfile.first_name + getProfile.last_name}</h3>
+          <h3 className="font-serif text-lg font-semibold text-left w-full">{!getProfile.first_name ? getProfile.user_name : getProfile.first_name + " " +getProfile.last_name}</h3>
           <span className="font-semibold text-s text-gray-500">{getProfile.role.toUpperCase()}</span>
           <span className="font-semibold text-s text-gray-500">
             {getProfile.followers} followers

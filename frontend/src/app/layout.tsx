@@ -27,7 +27,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${inter.variable} w-full h-full font-serif`}>
+      className={`${inter.variable} w-full h-full font-serif overflow-hidden`}>
       <body className="w-full h-full">
         <AuthProvider>
           <div className="w-full h-full flex md:grid md:grid-cols-[auto_1fr]">

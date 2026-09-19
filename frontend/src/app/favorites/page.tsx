@@ -50,8 +50,8 @@ export default function Favorites() {
 
     async function handleRemoveFavorite(listing: Listing) {
         try {
-            await handleFavoriteChange(listing, false);
             setFavorites(prev => prev.filter((l) => listing.id != l.id));
+            await handleFavoriteChange(listing, false);
         } catch (error) {
             console.log(error);
             throw error;
@@ -64,7 +64,7 @@ export default function Favorites() {
 
     return <>
         <section className="w-full h-full relative flex justify-center overflow-hidden overflow-y-auto">
-            <div className="max-w-300 w-full h-full flex flex-col mx-5">
+            <div className="max-w-300 w-full h-full flex flex-col mx-2">
                 <header className="flex justify-between items-center sm:my-10 mx-3 my-5">
                     <h2 className="text-black font-serif text-2xl font-bold flex gap-2 place-items-center">
                         <button
