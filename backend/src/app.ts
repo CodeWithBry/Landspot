@@ -7,6 +7,7 @@ import ListingsRouter from "./routes/listingsRoute";
 import CloudinaryRouter from "./routes/cloudinaryRoute";
 import FavoritesRouter from "./routes/favoritesRoute"
 import MailsRoute from "./routes/mailsRoute";
+import UserSettingsRoute from "./routes/settingsRoute";
 import cookieParser from "cookie-parser";
 
 export const app = express();
@@ -23,3 +24,4 @@ app.use('/api/listings', ListingsRouter);
 app.use('/api/cloudinary', CloudinaryRouter);
 app.use('/api/favorites', FavoritesRouter);
 app.use('/api/mails', MailsRoute);
+app.use('/api/user-settings', UserSettingsRoute)

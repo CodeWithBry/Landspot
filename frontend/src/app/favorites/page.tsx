@@ -18,6 +18,7 @@ export default function Favorites() {
     const [isFetching, setIsFetching] = useState<boolean>(true);
     const [isLastItem, setIsLastItem] = useState<boolean>(false);
     const [fetchingAgain, setFetchingAgain] = useState<boolean>(false);
+    const [highlightList, setHighlightList] = useState<string>("");
     const [favorites, setFavorites] = useState<Listing[]>([]);
 
     async function handleFavoritesFetch() {
@@ -62,6 +63,23 @@ export default function Favorites() {
         if (user?.id) handleFavoritesFetch();
     }, [user?.id])
 
+    useEffect(() => {
+        const getHash = window.location.hash.slice(1);
+        if (favorites.length != 0) {
+            const getEl = document.getElementById(getHash);
+            if (!getEl) return;
+            getEl.scrollIntoView();
+            getEl.style.scale = "1.02";
+            getEl.style.backgroundColor = "rgba(213, 213, 213, 0.6)";
+
+            let timeout = setTimeout(() => {
+                getEl.style.scale = "1";
+                getEl.style.backgroundColor = "white";
+            }, 1000);
+            return () => clearTimeout(timeout);
+        }
+    }, [favorites]);
+
     return <>
         <section className="w-full h-full relative flex justify-center overflow-hidden overflow-y-auto">
             <div className="max-w-300 w-full h-full flex flex-col mx-2">
@@ -85,9 +103,9 @@ export default function Favorites() {
                 <div className="w-[90%] py-2 grid-cols-[repeat(auto-fill,minmax(300px,1fr))] px-px h-full relative overflow-x-hidden mx-auto flex flex-col gap-2">
                     {
                         isFetching ?
-                            Array.from({ length: 5 }).map((_, idx) => <ListingSkeleton key={idx}/>) :
+                            Array.from({ length: 5 }).map((_, idx) => <ListingSkeleton key={idx} />) :
                             favorites.length > 0 && !(typeof favorites === "string") ?
-                                favorites.map((listing) => 
+                                favorites.map((listing) =>
                                     <FavoriteCard key={listing.id} listing={listing} handleRemoveFavorite={(listing: Listing) => handleRemoveFavorite(listing)} />) :
                                 <div className="h-full flex flex-col place-items-center gap-2 font-serif">
                                     <div className="h-full justify-center flex flex-col place-items-center gap-2 font-serif text-gray-500">
@@ -99,13 +117,13 @@ export default function Favorites() {
                     {
                         fetchingAgain ?
                             <div className="border-5 border-accent-500 border-b-transparent w-12 h-12 shrink-0 mx-auto block bg-transparent animate-spin rounded-full" /> :
-                            isLastItem ? 
-                            <span className="text-center mx-auto my-2 font-serif text-gray-400">End of the Lists.</span> :
-                            <button
-                                className="btn block mx-auto my-2 border-2 border-gray-600 font-serif"
-                                onClick={() => fetchMoreFavorites()}>
-                                Load More
-                            </button>
+                            isLastItem ?
+                                <span className="text-center mx-auto my-2 font-serif text-gray-400">End of the Lists.</span> :
+                                <button
+                                    className="btn block mx-auto my-2 border-2 border-gray-600 font-serif"
+                                    onClick={() => fetchMoreFavorites()}>
+                                    Load More
+                                </button>
                     }
                 </div>
             </div>

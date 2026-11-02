@@ -1,7 +1,6 @@
 'use client';
 
 import { LocateIcon } from "lucide-react";
-import { useEffect } from "react";
 import { useMap } from "react-leaflet";
 
 export default function FlyToCenter({ center }: { center: [number, number] }) {

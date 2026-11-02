@@ -1,22 +1,32 @@
 import { UseListingType } from "@/hooks/useListings";
 import { Listing } from "@/types/ListingType"
 import Link from "next/link";
+import { Dispatch, SetStateAction, useEffect } from "react";
 
-function MyListingCard({ listing, deleteFromListing }: { listing: Listing, deleteFromListing?: UseListingType["deleteFromListing"] }) {
+function MyListingCard({ listing, deleteFromListing, deleteListing, setShowConfirm, setIsDeleting, setMyListing }: { listing: Listing, deleteFromListing?: UseListingType["deleteFromListing"], deleteListing?: boolean, setShowConfirm: Dispatch<SetStateAction<boolean>>, setIsDeleting?: Dispatch<SetStateAction<boolean>>, setMyListing: Dispatch<SetStateAction<Listing[]>>}) {
   const imageStyle = {
     backgroundImage: `url("${listing?.images && listing.images[0]?.cloudinary_url ? listing.images[0].cloudinary_url : "./dummy_apartment.png"}")`,
     backgroundPosition: "center",
     backgroundSize: "cover"
   }
 
-  async function handleDelete(id: string) {
+  async function handleDelete() {
+    if (!deleteFromListing || !setIsDeleting) return;
+    setIsDeleting(true);
     try {
-      if (deleteFromListing) deleteFromListing(id, listing.agent_id);
+      await deleteFromListing(listing.id, listing.agent_id);
+      setMyListing(prev => prev.filter(l => l.id != listing.id))
     } catch (error) {
       console.log(error);
       throw error;
+    } finally {
+      setIsDeleting(false);
     }
   }
+
+  useEffect(() => {
+    if(deleteListing) handleDelete();
+  }, [deleteListing])
 
   return (
     <div className="lg:flex-row flex flex-col gap-2 sm:w-[90%] w-full px-5 py-3 mx-auto my-2 text-serif rounded-xl shadow-sm bg-white">
@@ -41,7 +51,7 @@ function MyListingCard({ listing, deleteFromListing }: { listing: Listing, delet
           <Link
             href={`/dashboard/listings/${listing.id}`} className="lg:w-fit w-full h-fit border-2 flex justify-center place-items-center border-accent-400 text-accent-400 hover:bg-accent-400 hover:text-white transition text-md font-serif py-3 px-5 rounded-md cursor-pointer active:bg-accent-600">Edit</Link>
           <button
-            onClick={() => handleDelete(listing.id)}
+            onClick={() => setShowConfirm(true)}
             className="lg:w-fit w-full h-fit border-2 flex justify-center place-items-center border-danger-500 text-danger-500 hover:bg-danger-500 hover:text-white transition text-md font-serif py-3 px-5 rounded-md cursor-pointer active:bg-accent-600">Delete</button>
         </div>
       </div>

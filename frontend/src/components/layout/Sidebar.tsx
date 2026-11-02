@@ -42,11 +42,12 @@ export function Sidebar() {
             className={`${showMenu ? "md:w-fit w-full absolute" : !isAuthPath ? "w-fit md:relative md:flex hidden" : "relative w-0 "} md:relative h-full bg-semi-transparent z-1 flex`}>
             <div className={`${showMenu ? "w-55 px-3 border-r-2" : !isAuthPath ? "w-13.5 px-3 border-r-2 md:left-0 right-full" : "opacity-0 z-0 w-0 border-r-0"} shrink-0 h-full md:relative overflow z-1 flex flex-col justify-between border-r-gray-400 bg-white`}>
                 <div className="flex flex-col gap-5 h-full">
-                    <h3 className={`flex text-xl font-serif font-bold mt-5 place-items-center  justify-between ${showMenu ? "text-primary-300" : "bg-primary-300 text-white justify-center place-items-center rounded-md"}`}>
-                        {showMenu ? "Landspot" : "L"}
+                    <h3 className={`flex text-xl font-serif font-bold mt-5 place-items-center gap-px ${showMenu && "text-primary-300"}`}>
+                        <img src="./icon.png" className="w-8 h-8"/>
+                        {showMenu && "Landspot"}
                         <button
                             onClick={() => setShowMenu(prev => !prev)}
-                            className='md:hidden block p-2 rounded-full transition cursor-pointer  hover:bg-accent-400 hover:text-white'>
+                            className='md:hidden block ml-auto p-2 rounded-full transition cursor-pointer  hover:bg-accent-400 hover:text-white'>
                             {
                                 !showMenu ? <Menu size={16} /> : <X size={16} />
                             }
@@ -108,7 +109,7 @@ export function Sidebar() {
                                         <p className={`font-semibold font-serif`}>Settings</p>
                                     </Link>
                                     <button
-                                        onClick={() => { setShowUserMenu(false), setShowMenu(false), logout() }}
+                                        onClick={() => { setShowUserMenu(false), setShowMenu(false), logout(true) }}
                                         className={`min-w-32.5 py-2 w-full shrink-0 btn flex gap-2 text-red-600 text-sm hover:opacity-70 hover:bg-gray-300`}
                                     >
                                         <LogOut

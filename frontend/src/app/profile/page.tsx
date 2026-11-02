@@ -2,6 +2,7 @@
 
 import DropDown from "@/components/drop-down/DropDown";
 import PhotoPreview from "@/components/photo-preview/PhotoPreview";
+import LoadingAnimation from "@/components/ui/LoadingAnimation";
 import { navContext } from "@/context/NavigationProvider"
 import { useAuth } from "@/hooks/useAuth";
 import { api } from "@/lib/api";
@@ -21,10 +22,7 @@ function Profile() {
     const bannerMenuRef = useRef<HTMLDivElement | null>(null);
     const [isLoading, setIsLoading] = useState<boolean>(true);
     const [isEditing, setIsEditing] = useState<boolean>(false);
-    const [isProfilePhotoUploading, setIsProfilePhotoUploading] = useState<boolean>(false);
-    const [isBannerUploading, setIsBannerUploading] = useState<boolean>(false);
-    const [isProfilePhotoUploaded, setIsProfilePhotoUploaded] = useState<boolean>(false);
-    const [isBannerUploaded, setIsBannerUploaded] = useState<boolean>(false);
+    const [isProcessing, setIsProcessing] = useState(false);
     const [isProfileMenuVisible, setIsProfileMenuVisible] = useState<boolean>(false);
     const [isBannerMenuVisible, setIsBannerMenuVisible] = useState<boolean>(false);
     const [profile, setProfile] = useState<ProfileType | null>(null);
@@ -63,7 +61,7 @@ function Profile() {
             elementType: "btn",
             Icon: <Eye size={10} />,
             actionName: "View Banner",
-            actionPerformed: () => setSourceImage(profile?.profile_photo_url ?? "")
+            actionPerformed: () => setSourceImage(profile?.banner_photo_url ?? "")
         },
         {
             elementType: "btn",
@@ -102,37 +100,23 @@ function Profile() {
         setProfile(prev => prev ? ({ ...prev, [object_name]: value }) : null);
     }
 
-    async function handleOnPictureChange(e: ChangeEvent<HTMLInputElement>) {
-        setIsProfilePhotoUploading(true);
-        setIsProfilePhotoUploaded(false);
+    async function handleOnPictureChange(e: ChangeEvent<HTMLInputElement>, pic_type: "banner" | "profile") {
+        setIsProcessing(true);
         try {
             const file: File | null = e.target?.files ? e.target.files[0] : null;
             if (file && profile) {
-                const result = await updateProfilePicture(file, profile.profile_id);
-                if (result) setProfile(prev => prev ? ({ ...prev, profile_photo_url: result }) : null);
+                const result = pic_type == "banner" ? await updateBannerPicture(file, profile.profile_id) : await updateProfilePicture(file, profile.profile_id);
+                if (result) setProfile(prev => {
+                    if(prev) {
+                        return pic_type == "banner" ? {...prev, banner_photo_url: result} : {...prev, profile_photo_url: result}
+                    }
+                    return null;
+                });
             }
         } catch (error) {
             throw error;
         } finally {
-            setIsProfilePhotoUploading(false);
-            setIsProfilePhotoUploaded(true);
-        }
-    }
-
-    async function handleOnBannerChange(e: ChangeEvent<HTMLInputElement>) {
-        setIsBannerUploading(true);
-        setIsBannerUploaded(false);
-        try {
-            const file: File | null = e.target?.files ? e.target.files[0] : null;
-            if (file && profile) {
-                const result = await updateBannerPicture(file, profile.profile_id);
-                if (result) setProfile(prev => prev ? ({ ...prev, banner_photo_url: result }) : null);
-            }
-        } catch (error) {
-            throw error;
-        } finally {
-            setIsBannerUploading(false);
-            setIsBannerUploaded(true);
+            setIsProcessing(false);
         }
     }
 
@@ -142,7 +126,7 @@ function Profile() {
     }
 
     async function handleDeletePhoto(type_of_photo: "profile" | "banner", profile_id: string | undefined) {
-        if (profile_id == undefined) return
+        if (profile_id == undefined) return;
         setProfile(prev => {
             if (!prev) return prev;
 
@@ -192,6 +176,7 @@ function Profile() {
 
     return (
         <>
+            <LoadingAnimation condition={(isProcessing)} />
             <PhotoPreview sourceImage={sourceImage} setSourceImage={setSourceImage} />
             <section className="w-full h-full flex justify-center overflow-x-hidden overflow-y-scroll z-0">
                 <div
@@ -273,9 +258,8 @@ function Profile() {
 
                             {
                                 profile?.banner_photo_url ?
-                                    <img src={profile?.banner_photo_url} alt="banner_photo" className="mx-10 my-2 object-cover h-full w-full rounded-md shadow-sm" /> :
+                                    <img src={profile?.banner_photo_url ?? null} alt="banner_photo" className="mx-10 my-2 object-cover h-full w-full rounded-md shadow-sm" /> :
                                     <label
-                                        htmlFor=""
                                         className="w-full h-full bg-gray-200 flex justify-center items-center mx-10 rounded-md">
                                         <p className="text-xs w-fit text-gray-400">No Banner Photo.</p>
                                     </label>
@@ -287,23 +271,18 @@ function Profile() {
                                 accept="images"
                                 id="banner_picture"
                                 className="hidden"
-                                onChange={handleOnBannerChange} />
+                                onChange={(e) => handleOnPictureChange(e, "banner")} />
                         </div>
                         {/* Profile Image and Names */}
                         <div className="flex flex-col md:flex-row gap-4 mx-10 my-4">
                             <div
-                                className="w-full bg-gray-300 h-60 md:w-40 md:h-40 flex shrink-0 justify-center items-center border-3 border-gray-500 md:rounded-full md:overflow-hidden cursor-pointer"
-                                onClick={handleProfilePictureOnClick} >
+                                className="w-full bg-gray-300 h-60 md:w-40 md:h-40 flex shrink-0 justify-center items-center border-3 border-gray-500 md:rounded-full md:overflow-hidden cursor-pointer" >
                                 {/* <label className="absolute w-full h-full flex justify-center items-center opacity-0 bg-semi-transparent hover:opacity-100 transition-all" htmlFor="profile-picture">
                                 <Pencil className="w-auto h-[40%]" scale={1} />
                             </label> */}
-                                {
-                                    isProfilePhotoUploading && !isProfilePhotoUploaded ?
-                                        <div className="w-full h-full flex justify-center items-center">
-                                            <div className="border-5 border-accent-500 border-b-transparent w-12 h-12 bg-transparent animate-spin rounded-full" />
-                                        </div> :
-                                        <img src={profile?.profile_photo_url ?? "/empty-profile.svg"} alt="profile-picture" className="w-auto h-full object-cover" />
-                                }
+                                <div className="w-full h-full flex justify-center items-center" onClick={handleProfilePictureOnClick}>
+                                    <img src={profile?.profile_photo_url.length ? profile.profile_photo_url : "./empty-profile.svg"} alt="profile-picture" className="w-full h-full object-cover" />
+                                </div>
                                 <DropDown menuRef={profileMenuRef} isMenuVisible={isProfileMenuVisible} menuPosition={profileMenuPosition} actions={pfpActions} />
 
                                 <input
@@ -311,7 +290,7 @@ function Profile() {
                                     accept="images"
                                     id="profile-picture"
                                     className="hidden"
-                                    onChange={handleOnPictureChange} />
+                                    onChange={(e) => handleOnPictureChange(e, "profile")} />
                             </div>
 
                             <div className="flex flex-col my-auto font-serif w-full gap-2">

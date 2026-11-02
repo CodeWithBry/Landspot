@@ -1,7 +1,7 @@
 'use client'
-import { Listing, MapType } from "@/types/ListingType";
+import { Listing } from "@/types/ListingType";
 import { Dispatch, ReactNode, SetStateAction, useEffect } from "react";
-import { MapContainer, TileLayer, useMap } from "react-leaflet";
+import { MapContainer, TileLayer } from "react-leaflet";
 import { ListingMarker } from "./ListingMarker";
 import LocateUser from "./LocateUser";
 import FlyToCenter from "./FlyToCenter";

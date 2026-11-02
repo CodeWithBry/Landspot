@@ -14,7 +14,6 @@ export default function LocateUser({ center, setCenter, setIsUserLocated }: Prop
 
   const userMarkerRef = useRef<L.Marker | null>(null);
   const userCircleRef = useRef<L.Circle | null>(null);
-  const [userLocation, setUserLocation] = useState<[number, number] | null>(null);
 
   const locateUser = () => {
     if (setCenter) setCenter(null)
@@ -74,7 +73,6 @@ export default function LocateUser({ center, setCenter, setIsUserLocated }: Prop
     })
   }
 
-  // Clean up layers when component unmounts
   useEffect(() => {
     const isDefaultCenter = center && center[0] === 14.5995 && center[1] === 120.9842;
 

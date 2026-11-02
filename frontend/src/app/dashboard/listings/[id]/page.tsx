@@ -50,7 +50,7 @@ function EditListing() {
 
     async function deletePhoto(e: MouseEvent<HTMLButtonElement>, image: ListingImage) {
         e.preventDefault();
-        const { listing_id, cloudinary_public_id } = image;
+        const { listing_id, public_id } = image;
         try {
             const getSelectedImage = listing?.images?.find((img) => img.id == image.id)
             const updatedImages: ListingImage[] | undefined = listing?.images?.filter((img) => image.id != img.id);
@@ -60,7 +60,7 @@ function EditListing() {
                 `/api/listings/delete-image/${getSelectedImage?.id}`,
                 {
                     listing_id,
-                    public_id: cloudinary_public_id
+                    public_id: public_id
                 }
             );
         } catch (error) {

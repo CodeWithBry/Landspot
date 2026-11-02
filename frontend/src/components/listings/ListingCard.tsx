@@ -1,13 +1,16 @@
+import { navContext } from "@/context/NavigationProvider";
 import { useAuth } from "@/hooks/useAuth";
 import { useFavorites } from "@/hooks/useFavorites";
 import { Listing } from "@/types/ListingType"
+import { NavigationContextType } from "@/types/NavigationContextType";
 import { Eye, Heart, Map, MapPin } from "lucide-react";
 import Link from "next/link";
-import { Dispatch, SetStateAction } from "react";
+import { Dispatch, SetStateAction, useContext } from "react";
 
 type Props = { listing: Listing, setListingResult: Dispatch<SetStateAction<Listing[]>> }
 
 function ListingCard({ listing, setListingResult }: Props) {
+    const { setNotifs } = useContext(navContext) as NavigationContextType;
     const { handleFavoriteChange } = useFavorites();
     const { user } = useAuth();
     const imageStyle = {
@@ -28,10 +31,14 @@ function ListingCard({ listing, setListingResult }: Props) {
                             return list
                         }) : prev
                 })
-                await handleFavoriteChange(listing, !listing.is_favorite);
+                const getMess = await handleFavoriteChange(listing, !listing.is_favorite);
+                if(getMess?.includes("Added")) {
+                    setNotifs(prev => [...prev, { notifMessage: "Click to show in Favorites", id: crypto.randomUUID(), isError: false, link: "/favorites/#"+listing_id }]);
+                }
             }
         } catch (error) {
             console.log(error);
+            setNotifs(prev => [...prev, { notifMessage: "Error", id: crypto.randomUUID(), isError: true }]);
             throw error;
         }
     }

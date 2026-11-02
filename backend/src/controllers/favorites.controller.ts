@@ -6,9 +6,10 @@ import { Listing } from "../types/listings";
 
 
 export async function getFavorites(req: Request, res: Response) {
-    const body = req.body as {last_item: Listing} | null;
+    const { user_id } = req.params;
+    const body = req.body as { last_item: Listing } | null;
     const last_item = body?.last_item ?? null;
-    console.log(req.user!.userId)
+    const userId = req.user!.userId ?? user_id;
     try {
         const query = `
             SELECT 
@@ -30,7 +31,7 @@ export async function getFavorites(req: Request, res: Response) {
                         json_build_object(
                             'id', li.id,
                             'cloudinary_url', li.cloudinary_url,
-                            'cloudinary_public_id', li.cloudinary_public_id,
+                            'public_id', li.public_id,
                             'display_order', li.display_order
                         ) ORDER BY li.display_order
                     ) FILTER (WHERE li.id IS NOT NULL),
@@ -48,8 +49,8 @@ export async function getFavorites(req: Request, res: Response) {
             GROUP BY l.id, f.created_at
             LIMIT 5;
         `
-        const result = await pool.query(query, [req.user!.userId, last_item?.created_at]);
-        if(result.rows.length) {
+        const result = await pool.query(query, [userId, last_item?.created_at]);
+        if (result.rows.length) {
             sendResponse(res, result.rows);
             return;
         }
@@ -85,7 +86,7 @@ export async function removeFavorite(req: Request, res: Response) {
             DELETE FROM favorites WHERE user_id = $1 AND listing_id = $2
         `
         await pool.query(query, [req.user!.userId, listing_id]);
-        sendResponse(res, "Added to Favorites successfully!");
+        sendResponse(res, "Removed to Favorites successfully!");
     } catch (error) {
         console.log(error);
         if (error instanceof Error) sendError(res, error.message);

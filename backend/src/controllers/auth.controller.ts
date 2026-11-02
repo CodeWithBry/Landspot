@@ -2,8 +2,7 @@ import { Request, Response } from 'express'
 import { pool } from '../db';
 import bcrypt from 'bcryptjs';
 import { sendError, sendResponse } from '../utils/response';
-import { signToken } from '../utils/jwt';
-import { getAgentListing } from './listings.controllers';
+import { signToken, verifyToken } from '../utils/jwt';
 
 export const register = async (req: Request, res: Response) => {
     const { email, user_name, password, role } = req.body;
@@ -202,6 +201,10 @@ export const getProfile = async (req: Request, res: Response) => {
 export const getUsers = async (req: Request, res: Response) => {
     try {
         const { last_item, follower_profile_id } = req.body;
+        const token = req.cookies.access_token;
+        req.user = verifyToken(token);
+        const getProfile = (await pool.query("SELECT profile_id FROM profiles WHERE user_id = $1", [req.user.userId])).rows[0];
+        const id = follower_profile_id ? follower_profile_id : getProfile.profile_id
         const query = `
             SELECT p.*,
                    pi.public_id,
@@ -230,7 +233,7 @@ export const getUsers = async (req: Request, res: Response) => {
             ORDER BY p.created_at DESC
             LIMIT 10;
         `;
-        const result = await pool.query(query, [follower_profile_id, last_item?.created_at]);
+        const result = await pool.query(query, [id, last_item?.created_at]);
 
         if (result.rows.length) {
             sendResponse(res, result.rows);
@@ -376,7 +379,7 @@ export const getUserListingsPreview = async (req: Request, res: Response) => {
                         json_build_object(
                         'id',                   li.id,
                         'cloudinary_url',       li.cloudinary_url,
-                        'cloudinary_public_id', li.cloudinary_public_id,
+                        'public_id', li.public_id,
                         'display_order',        li.display_order
                         ) ORDER BY li.display_order
                     ) FILTER (WHERE li.id IS NOT NULL),
@@ -437,3 +440,4 @@ export const unFollow = async (req: Request, res: Response) => {
         throw error;
     }
 }
+

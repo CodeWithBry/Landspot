@@ -10,8 +10,8 @@ export type User = {
 }
 
 export type SignupType = (email: string, name: string, password: string, role: "buyer" | "agent",) => Promise<string | undefined>;
-export type LoginType = (email: string, password: string) => void;
-export type LogoutType = () => void;
+export type LoginType = (email: string, password: string) => Promise<User | undefined>;
+export type LogoutType = (push: boolean) => Promise<string | undefined>;
 export type GetUsersType = (last_item: ProfileType | null, follower_profile_id: string | null, signal: AbortSignal) => Promise<ProfileType[] | undefined>
 export type GetProfileType = () => Promise<ProfileType | null | undefined>
 export type UpdateProfilePicture = (file: File, profile_id: string) => Promise<string | undefined>

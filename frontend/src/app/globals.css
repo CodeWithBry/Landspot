@@ -13,8 +13,8 @@
     --color-text-muted: #94A3B8;
     --color-primary-50: #EEF2FF;
     --color-primary-100: #E0E7FF;
-    --color-primary-300: #818CF8;
-    --color-primary-500: #4F46E5;
+    --color-primary-300: #61ef4b;
+    --color-primary-500: #59e546;
     --color-primary-600: #4338CA;
     --color-primary-700: #3730A3;
     --color-accent-400: #22D3EE;
@@ -136,6 +136,8 @@
     --animate-to-full-height: toFullheight .5s linear forwards;
     --animate-to-hide-height: hideDetailsToUp .15s linear forwards;
     --animate-spinning: Spinning .8s ease infinite;
+    --animate-slide-hide: slide-to-hide .3s ease forwards;
+    --animate-slide-show: slide-to-show .3s ease forwards;
 }
 
 @keyframes toFullWidth {
@@ -235,5 +237,26 @@
   }
   100% {
     transform: translateX(100%);
+  }
+}
+
+@keyframes slide-to-show {
+    0% {
+        transform: translateX(100%);
+    }
+    100% {
+        transform: translateX(0%);
+    }
+}
+
+@keyframes slide-to-hide {
+  0% {
+    transform: translateX(0%);
+  }
+  99% {
+    transform: translateX(100%);
+  }
+  100%{
+    display: none;
   }
 }

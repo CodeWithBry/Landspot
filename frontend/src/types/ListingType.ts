@@ -34,7 +34,7 @@ export interface ListingImage {
   id: string
   listing_id: string
   cloudinary_url: string
-  cloudinary_public_id: string
+  public_id: string
   display_order: number
 }
 

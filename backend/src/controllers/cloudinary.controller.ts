@@ -27,6 +27,19 @@ function uploadProcess(file: Express.Multer.File, folder: string, resolve: Resol
     ).end(file.buffer);
 }
 
+export const deletePhoto = async (public_id: string | null, res: Response, table: string) => {
+    if (!public_id) {
+        sendError(res, 'publicId is required');
+        return
+    }
+
+    await cloudinary.uploader.destroy(public_id);
+    await pool.query(`
+        DELETE FROM ${table}
+        WHERE public_id = $1
+    `, [public_id]);
+}
+
 export async function uploadProfile(req: Request, res: Response) {
     const { profile_id } = req.params;
     try {
@@ -63,14 +76,11 @@ export async function uploadBanner(req: Request, res: Response) {
         if (isAlreadyHavePhoto.rows.length) {
             await deletePhoto(isAlreadyHavePhoto.rows[0].public_id, res, "banner_images");
         }
-
-        const query = `
+        const result = await pool.query(`
                 INSERT INTO banner_images (profile_id, public_id, banner_url, created_at)
                 VALUES ($1, $2, $3, $4)
                 RETURNING banner_url as banner_photo_url;
-            `;
-        const result = await pool.query(query, [profile_id, uploadResult.public_id, uploadResult.secure_url, uploadResult.created_at]);
-        console.log(result.rows[0])
+            `, [profile_id, uploadResult.public_id, uploadResult.secure_url, uploadResult.created_at]);
         sendResponse(res, result.rows[0]);
     } catch (error) {
         if (error instanceof Error) sendError(res, error.message);
@@ -99,7 +109,7 @@ export async function uploadFiles(req: Request, res: Response) {
                     (resolve, reject) => uploadProcess(file, `landspot/listings/${listing_id}`, resolve, reject)
                 )
 
-                const result = await pool.query(`INSERT INTO listing_images(listing_id, cloudinary_url, cloudinary_public_id, display_order)
+                const result = await pool.query(`INSERT INTO listing_images(listing_id, cloudinary_url, public_id, display_order)
                     VALUES ($1, $2, $3, $4) RETURNING *`, [listing_id, uploadResult.secure_url, uploadResult.public_id, displayOrder]);
 
                 return result.rows[0];
@@ -127,7 +137,7 @@ export const deleteListingImage = async (
     try {
         await cloudinary.uploader.destroy(publicId)
         await pool.query(
-            'DELETE FROM listing_images WHERE cloudinary_public_id = $1',
+            'DELETE FROM listing_images WHERE public_id = $1',
             [publicId]
         )
         sendResponse(res, { message: 'Image deleted' })
@@ -159,17 +169,4 @@ export const deleteBannerPhoto = async (req: Request, res: Response) => {
         if (error instanceof Error) sendError(res, error.message);
         throw error;
     }
-}
-
-export const deletePhoto = async (public_id: string | null, res: Response, table: string) => {
-    if (!public_id) {
-        sendError(res, 'publicId is required');
-        return
-    }
-
-    await cloudinary.uploader.destroy(public_id);
-    await pool.query(`
-        DELETE FROM ${table}
-        WHERE public_id = $1
-    `, [public_id]);
 }

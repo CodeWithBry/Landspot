@@ -21,7 +21,7 @@ export type UseListingType = {
   loadListing: (filterOptions: FilterOptions, search_value: string, last_item: Listing | null) => Promise<Listing[] | undefined>,
   searchListing: (val: string) => Promise<Listing[] | undefined>,
   getListingById: (listing_id: string) => Promise<Listing | undefined>,
-  deleteFromListing: (id: string, user_id: string) => void,
+  deleteFromListing: (id: string, user_id: string) => Promise<string | undefined>,
   updateListing: (listing: Listing, fileData: { file: File }[]) => Promise<undefined | Listing>,
   onBoundsChange: (bounds: LatLngBounds) => void
 }
@@ -134,10 +134,11 @@ export function useListing(): UseListingType {
         const updatedListings = prev.filter((list) => {
           return list.id != id;
         })
-        return [...updatedListings]
+        return [...updatedListings];
       })
 
       await api.post(`/api/listings/delete-list/${id}`, { user_id: user_id });
+      return "Successfully deleted"
     } catch (error) {
       console.log(error);
       throw error;

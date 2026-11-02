@@ -29,14 +29,15 @@ export default function RootLayout({
       lang="en"
       className={`${inter.variable} w-full h-full font-serif overflow-hidden`}>
       <body className="w-full h-full">
-        <AuthProvider>
-          <div className="w-full h-full flex md:grid md:grid-cols-[auto_1fr]">
-            <NavigationProvider>
-              <Sidebar />
-              {children}
-            </NavigationProvider>
-          </div>
-        </AuthProvider>
+        <NavigationProvider>
+          <AuthProvider>
+            <div className="w-full h-full flex md:grid md:grid-cols-[auto_1fr]">
+                <Sidebar />
+                {children}
+            </div>
+          </AuthProvider>
+        </NavigationProvider>
+
       </body>
     </html>
   );

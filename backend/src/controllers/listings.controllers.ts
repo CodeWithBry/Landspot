@@ -1,8 +1,9 @@
-import { Request, Response } from "express";
+import { NextFunction, Request, Response } from "express";
 import { pool } from "../db";
 import { sendError, sendResponse } from "../utils/response";
 import { registerGeocodeUsingGeoapify } from "../services/geocodeService";
 import { deleteImage } from "../services/cloudinaryServices";
+import { deletePhoto } from "./cloudinary.controller";
 
 export const getAgentById = async (req: Request, res: Response) => {
     try {
@@ -42,7 +43,7 @@ export const getListings = async (req: Request, res: Response) => {
                     json_build_object(
                     'id',                   li.id,
                     'cloudinary_url',       li.cloudinary_url,
-                    'cloudinary_public_id', li.cloudinary_public_id,
+                    'public_id',            li.public_id,
                     'display_order',        li.display_order
                     ) ORDER BY li.display_order
                 ) FILTER (WHERE li.id IS NOT NULL), '[]'
@@ -85,7 +86,7 @@ export const getListingById = async (req: Request, res: Response) => {
                         json_build_object(
                         'id',                   li.id,
                         'cloudinary_url',       li.cloudinary_url,
-                        'cloudinary_public_id', li.cloudinary_public_id,
+                        'public_id',            li.public_id,
                         'display_order',        li.display_order
                         ) ORDER BY li.display_order
                     ) FILTER (WHERE li.id IS NOT NULL), '[]'
@@ -148,7 +149,7 @@ export const getListingsOnBound = async (req: Request, res: Response) => {
                     json_build_object(
                     'id',                   li.id,
                     'cloudinary_url',       li.cloudinary_url,
-                    'cloudinary_public_id', li.cloudinary_public_id,
+                    'public_id',            li.public_id,
                     'display_order',        li.display_order
                     ) ORDER BY li.display_order
                 ) FILTER (WHERE li.id IS NOT NULL), '[]'
@@ -195,7 +196,7 @@ export const loadListingInitially = async (req: Request, res: Response) => {
                         json_build_object(
                             'id', li.id,
                             'cloudinary_url', li.cloudinary_url,
-                            'cloudinary_public_id', li.cloudinary_public_id,
+                            'public_id',            li.public_id,
                             'display_order', li.display_order
                         )
                         ORDER BY li.display_order
@@ -253,7 +254,7 @@ export const loadListings = async (req: Request, res: Response) => {
                         json_build_object(
                             'id', li.id,
                             'cloudinary_url', li.cloudinary_url,
-                            'cloudinary_public_id', li.cloudinary_public_id,
+                            'public_id',            li.public_id,
                             'display_order', li.display_order
                         )
                         ORDER BY li.display_order
@@ -322,7 +323,7 @@ export const getAgentListing = async (req: Request, res: Response) => {
                     json_build_object(
                     'id',                   li.id,
                     'cloudinary_url',       li.cloudinary_url,
-                    'cloudinary_public_id', li.cloudinary_public_id,
+                    'public_id',            li.public_id,
                     'display_order',        li.display_order
                     ) ORDER BY li.display_order
                 ) FILTER (WHERE li.id IS NOT NULL),
@@ -342,7 +343,7 @@ export const getAgentListing = async (req: Request, res: Response) => {
         ;`;
     try {
         const result = await pool.query(query, [user.id, last_item?.created_at])
-        if(result.rows.length) {
+        if (result.rows.length) {
             sendResponse(res, [...result.rows]);
             return;
         }
@@ -374,15 +375,26 @@ export const createNewListing = async (req: Request, res: Response) => {
     }
 }
 
-export const deleteListing = async (req: Request, res: Response) => {
+export const deleteListing = async (req: Request, res: Response, next: NextFunction) => {
     const { user_id } = req.body;
     const { params } = req.params;
     try {
-        const query = `
-            DELETE FROM listings
-            WHERE id = $1 AND agent_id = $2; 
-        `
-        await pool.query(query, [params, user_id])
+        const publicIds = await pool.query(
+            `SELECT public_id FROM listing_images
+            WHERE listing_id = $1`,
+            [params]
+        );
+        if (publicIds.rows.length) {
+            await Promise.all(publicIds.rows.map((li) =>
+                deletePhoto(li.cloudinary_public_id, res, "listing_images")
+            ))
+        }
+        await pool.query(
+            `DELETE FROM listings
+            WHERE id = $1 AND agent_id = $2;`,
+            [params, user_id]
+        )
+        sendResponse(res, "Deleted Successfully")
     } catch (error) {
         if (error instanceof Error) sendError(res, error.message);
         throw error;
@@ -468,7 +480,7 @@ export async function searchListings(req: Request, res: Response) {
                         json_build_object(
                             'id', li.id,
                             'cloudinary_url', li.cloudinary_url,
-                            'cloudinary_public_id', li.cloudinary_public_id,
+                            'public_id',            li.public_id,
                             'display_order', li.display_order
                         )
                         ORDER BY li.display_order

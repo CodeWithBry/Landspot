@@ -1,4 +1,5 @@
 "use client"
+import BreadToast from "@/components/bread-toast/BreadToast";
 import ListingCard from "@/components/listings/ListingCard";
 import ListingSkeleton from "@/components/skeleton/ListingSkeleton";
 import { navContext } from "@/context/NavigationProvider";
@@ -11,7 +12,7 @@ import { Filter, List, Menu, Search, X } from "lucide-react";
 import { ChangeEvent, useContext, useEffect, useState } from "react";
 
 function Listings() {
-    const { showMenu, setShowMenu } = useContext(navContext) as NavigationContextType;
+    const { showMenu, setShowMenu, notifs, setNotifs } = useContext(navContext) as NavigationContextType;
     const [val, debounceVal, setDebounceVal] = useDebounce();
     const { loadListing, loadListingInitially } = useListing();
     const [noResult, setNoResult] = useState<boolean>(false);
@@ -42,7 +43,7 @@ function Listings() {
         setListingResult([]);
         setFetchingAgain(true);
         try {
-            const res = await loadListing({...filterOptions}, val, null);
+            const res = await loadListing({ ...filterOptions }, val, null);
             if (res?.length && !(typeof res === "string")) {
                 setListingResult(prev => {
                     if (prev) {
@@ -70,7 +71,7 @@ function Listings() {
     async function getListings(filterOptions: FilterOptions) {
         setFetchingAgain(true);
         try {
-            const res = await loadListing(applyFilter ? { ...filterOptions } : {...blankFilterOptions}, val, listingResult ? listingResult[listingResult?.length - 1] : null);
+            const res = await loadListing(applyFilter ? { ...filterOptions } : { ...blankFilterOptions }, val, listingResult ? listingResult[listingResult?.length - 1] : null);
             if (res?.length && !(typeof res === "string")) {
                 setListingResult(prev => {
                     if (prev) return [...prev, ...res];
@@ -127,6 +128,11 @@ function Listings() {
     return (<>
         <FilterBox {...filterBoxArgs} />
         <section className="w-full h-full relative flex justify-center overflow-hidden overflow-y-auto">
+            <div className="flex flex-col w-fit h-fit absolute z-5 top-5 right-0 gap-2">
+                {notifs.map((n) => {
+                    return <BreadToast notif={n} setNotif={setNotifs} key={n.id} />
+                })}
+            </div>
             <div className="max-w-300 w-full h-full flex flex-col">
                 <header className="flex flex-col md:flex-row md:items-center gap-2 md:my-10 my-4 mx-5">
                     <h2 className="text-black font-serif sm:text-2xl text-xl font-bold flex gap-2 place-items-center">
@@ -169,7 +175,7 @@ function Listings() {
                         </div>
                     </div>
                 </header>
-                <div className="w-[90%] py-2 grid-cols-[repeat(auto-fill,minmax(300px,1fr))] px-px h-full relative overflow-x-hidden mx-auto flex flex-col gap-2">
+                <div className="w-[90%] py-2 grid-cols-[repeat(auto-fill,minmax(300px,1fr))] px-px h-full relative overflow-x-hidden mx-auto flex flex-col gap-4">
                     {
                         isFetching ?
                             Array.from({ length: 5 }).map((_, idx) => <ListingSkeleton key={idx} />) :

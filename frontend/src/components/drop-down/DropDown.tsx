@@ -6,24 +6,26 @@ type Props = {
     menuRef: RefObject<HTMLDivElement>;
     isMenuVisible: boolean,
     menuPosition: { x: number, y: number },
-    actions: Actions[]
+    actions: Actions[],
+    className?: string
 }
 
 function DropDown({
     menuRef,
     isMenuVisible,
     menuPosition,
-    actions
+    actions,
+    className
 
 }: Props) {
     return (
         <div
             ref={menuRef}
-            className={`rounded-md shadow-md absolute bg-white z-1 ${isMenuVisible ? 'block' : 'hidden'}`}
-            style={{
+            className={className ?? `rounded-md shadow-md absolute bg-white z-1 ${isMenuVisible ? 'block' : 'hidden'}`}
+            style={!className ? {
                 left: menuPosition.x,
                 top: menuPosition.y
-            }} >
+            } : {}} >
             {
                 actions.map((el) => {
                     const elClassName = "btn w-full px-2 py-2 flex items-center gap-2 hover:bg-gray-300"

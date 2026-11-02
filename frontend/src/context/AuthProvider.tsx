@@ -1,12 +1,15 @@
 'use client'
 import { api } from "@/lib/api";
-import { AuthContextType, FollowType, GetUserListingsPreviewType, GetUsersType, LoginType, ProfileType, SignupType, User } from "@/types/AuthContextType";
+import { AuthContextType, FollowType, GetUserListingsPreviewType, GetUsersType, LoginType, LogoutType, ProfileType, SignupType, User } from "@/types/AuthContextType";
 import { Listing } from "@/types/ListingType";
 import { useRouter } from "next/navigation";
-import { createContext, ReactNode, useEffect, useState } from "react";
+import { createContext, ReactNode, useContext, useEffect, useState } from "react";
+import { navContext } from "./NavigationProvider";
+import { NavigationContextType } from "@/types/NavigationContextType";
 
 export const AuthContext = createContext<AuthContextType | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
+    const { path } = useContext(navContext) as NavigationContextType;
     const router = useRouter();
     const [user, setUser] = useState<User | null>(null);
     const [profile, setProfile] = useState<ProfileType | null>(null);
@@ -42,7 +45,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         try {
             const { data } = await api.post('/api/auth/login', { email, password });
             setUser(data.data.user);
-            router.push('/');
+            return data;
         } catch (error) {
             setFailedToAuthenticate(true);
         } finally {
@@ -50,11 +53,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
     }
 
-    const logout = async () => {
+    const logout: LogoutType = async (push) => {
         try {
-            await api.get('/api/auth/logout');
+            const res = (await api.get('/api/auth/logout')).data.data;
             setUser(null);
-            router.push('/login');
+            if(push) router.push('/login');
+            return res;
         } catch (error) {
             console.log(error)
         }
@@ -78,6 +82,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 headers: { "Content-Type": "singlepart/form-data" }
             });
             const { profile_photo_url } = result.data.data as { profile_photo_url: string };
+            setProfile(prev => prev ? ({...prev, profile_photo_url}) : null);
             return profile_photo_url;
         } catch (error) {
             console.log(error);
@@ -92,6 +97,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 headers: { "Content-Type": "singlepart/form-data" }
             });
             const { banner_photo_url } = result.data.data as { banner_photo_url: string };
+            setProfile(prev => prev ? ({...prev, banner_photo_url}) : null);
             return banner_photo_url;
         } catch (error) {
             console.log(error);
@@ -144,16 +150,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     useEffect(() => {
-
+        let userResult: User | null = null;
         api.get('/api/auth/get-user', {
             withCredentials: true
         })
             .then(async (res) => {
                 setUser(res.data.data);
                 const result = await getProfile();
+                userResult = res.data.data;
                 if (result) setProfile(result);
             })
-            .catch((e) => console.log(e))
+            .catch((e) => {
+                console.log(e);
+                router.push("/login")
+            })
             .finally(() => {
                 setLoadingAuthentication(false)
                 setIsDataLoaded(true)

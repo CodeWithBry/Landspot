@@ -16,7 +16,8 @@ function FavoriteCard({ listing, handleRemoveFavorite }: Props) {
 
     return (
         <div 
-            className="w-[95%] flex lg:flex-row flex-col lg:h-50 h-fit mx-auto mt-2 overflow-hidden rounded-md shadow-sm shrink-0">
+            id={listing.id}
+            className="w-[95%] flex lg:flex-row flex-col lg:h-50 h-fit mx-auto mt-2 overflow-hidden rounded-md shadow-sm shrink-0 transition-all">
             <div className="relative lg:w-80 w-full">
                 <span className="absolute top-2 left-2 bg-accent-500 rounded-xl p-3 py-1.5 text-sm font-serif text-white">{listing.property_type.toUpperCase()}</span>
                 <div
