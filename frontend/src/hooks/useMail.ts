@@ -17,7 +17,6 @@ export function useMails(): UseMailType {
             throw error;
         } finally {
             await getUnseenEmailsLength(setUnseenMailsLength);
-
         }
     }
 

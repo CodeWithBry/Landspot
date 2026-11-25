@@ -6,7 +6,6 @@ type AccountProps = {
     settings: UserSettingsType,
     setSettings: Dispatch<SetStateAction<UserSettingsType>>,
     setShowSave: Dispatch<SetStateAction<boolean>>,
-    isLoading: boolean,
     user: User | null
 }
 

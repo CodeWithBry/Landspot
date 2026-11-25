@@ -1,23 +1,46 @@
 "use client";
 
+import Confirmation from "@/components/confirmation/Confirmation";
 import MapView from "@/components/map/MapView";
 import LoadingAnimation from "@/components/ui/LoadingAnimation";
+import { navContext } from "@/context/NavigationProvider";
 import { useAuth } from "@/hooks/useAuth";
 import { useListing } from "@/hooks/useListings";
-import { X } from "lucide-react";
+import { api } from "@/lib/api";
+import { NavigationContextType } from "@/types/NavigationContextType";
+import { Link2, X } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { ChangeEvent, KeyboardEvent, useEffect, useState } from "react";
+import { useSearchParams, useRouter } from "next/navigation";
+import { ChangeEvent, KeyboardEvent, useContext, useEffect, useState } from "react";
 
 export default function page() {
-    const { login, loadingAuthentication, failedToAuthenticate, setFailedToAuthenticate } = useAuth();
+    const {setNotifs} = useContext(navContext) as NavigationContextType
+    const { login, loadingAuthentication, failedToAuthenticate, setFailedToAuthenticate, cancelGoogleConfirmation, sendOTPToMail } = useAuth();
     const { listings, onBoundsChange } = useListing();
     const router = useRouter();
+    const path = useSearchParams();
+    const error = path.get("error");
     const [rememberMe, setRememberMe] = useState<boolean>();
     const [isLoggingIn, setIsLoggingIn] = useState<boolean>(false);
+    const [showConfirm, setShowConfirm] = useState<boolean>(false);
     const [form, setForm] = useState<{ email: string, password: string }>({
         email: "", password: ""
     });
+    const confirmationProps = {
+        showConfirm: showConfirm,
+        setShowConfirm: setShowConfirm,
+        fn: () => handleLinkAccount(),
+        deny: () => { 
+            cancelGoogleConfirmation();
+            window.location.href = process.env.NEXT_PUBLIC_FRONTEND_URL + "login"
+        },
+        icon: <Link2 size={60} className="text-orange-400" />,
+        confirmationDescription: "Do you want to link this email to your existing account?",
+        confirmationTitle: "Link to Google Account",
+        confirmationButton: "Yes",
+        color_theme: "orange"
+    }
+    const googleLinkPending = path.get("googleLink") === "pending";
 
 
     function handleOnCheck(e: ChangeEvent<HTMLInputElement>) {
@@ -36,21 +59,60 @@ export default function page() {
 
         try {
             setIsLoggingIn(true);
-            await login(form.email, form.password);
+            const res = await login(form.email, form.password);
+
+            if (res) setTimeout(() => {
+                router.push("/")
+            }, 1000);
         } catch (error) {
             console.log(error);
         } finally {
-            setTimeout(() => {
-                router.push("/")
-                setIsLoggingIn(false);
-            }, 1000);
+            setIsLoggingIn(false);
         }
     }
+
+    async function handleLinkAccount() {
+        try {
+            setIsLoggingIn(true);
+            const res = await sendOTPToMail();
+            if (!(res instanceof Error)) {
+                setTimeout(() => {
+                    router.push("/otp?purpose=link");
+                }, 1000)
+            }
+
+            else {
+                setNotifs(prev => [...prev, { notifMessage: "Email not sent!", id: crypto.randomUUID(), isError: true }]);
+                setShowConfirm(false);
+                setTimeout(() => {
+                    router.push("/login");
+                }, 1000);
+            }
+        } catch (error) {
+            setShowConfirm(false);
+            setTimeout(() => {
+                router.push("/login");
+            }, 1000);
+            console.log(error);
+        } finally {
+            setIsLoggingIn(false);
+        }
+    }
+
+    useEffect(() => {
+        if (googleLinkPending) {
+            setShowConfirm(true);
+        }
+        if(error?.length) {
+            setNotifs(prev => [...prev, { notifMessage: error, id: crypto.randomUUID(), isError: true }]);
+        }
+    }, [googleLinkPending, error])
 
     useEffect(() => {
         if (failedToAuthenticate) {
             const timeout = setTimeout(() => {
                 setFailedToAuthenticate(false);
+                setForm(prev => ({ ...prev, password: "" }))
             }, 1500);
             return () => clearTimeout(timeout);
         }
@@ -68,7 +130,8 @@ export default function page() {
 
     return (
         <>
-            <LoadingAnimation condition={isLoggingIn}/>
+            <Confirmation {...confirmationProps} />
+            <LoadingAnimation condition={isLoggingIn} />
             <section className="w-full h-full flex justify-center md:grid lg:grid-cols-2 items-center py-10 relative">
                 {/* loading animation */}
 
@@ -76,11 +139,11 @@ export default function page() {
                     {
                         loadingAuthentication ?
                             <div className="border-5 border-accent-500 border-b-transparent w-12 h-12 bg-transparent animate-spin rounded-full" /> :
-                            failedToAuthenticate && <div className="flex flex-col justify-center place-items-center bg-red-100 w-50 h-50 gap-1 border-2 border-red-600 rounded-xl text-red-600">
+                            failedToAuthenticate && <div className="flex flex-col justify-center place-items-center px-3 py-2  bg-red-100 w-50 h-50 gap-1 border-2 border-red-600 rounded-xl text-red-600">
                                 <div className="flex justify-center place-items-center w-16 h-16 rounded-full border-3 border-red-600">
                                     <X size={10} className="shrink-0 w-10 h-10" />
                                 </div>
-                                <h1 className="text-red-600 text-xl font-serif">Error Occured.</h1>
+                                <h1 className="text-red-600 text-xl font-serif text-center">Error. Username or password is incorrect.</h1>
                             </div>
                     }
                 </div>}
@@ -124,10 +187,6 @@ export default function page() {
                                     checked={rememberMe} />
                                 <span className="font-serif">Remember Me</span>
                             </label>
-
-                            {/* <Link className="font-serif underline text-text-muted" href={"/signup"}>
-                            Create Account
-                        </Link> */}
                         </div>
 
                         <button
@@ -141,7 +200,10 @@ export default function page() {
                         </div>
 
                         <button
-                            className="w-full flex items-center justify-center opacity-40 gap-2 py-3 bg-transparent border border-gray-400 cursor-pointer text-white font-serif font-semibold active:opacity-100" >
+                            className="w-full flex items-center justify-center opacity-40 gap-2 py-3 bg-transparent border border-gray-400 cursor-pointer text-white font-serif font-semibold active:opacity-100"
+                            onClick={() => {
+                                window.location.href = `${process.env.NEXT_PUBLIC_API_URL}api/auth/google`
+                            }} >
                             <img src="./google.png" width={30} height={30} />
                             <span className="text-black">Google</span>
                         </button>

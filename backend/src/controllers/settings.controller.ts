@@ -2,6 +2,28 @@ import { Request, Response } from 'express'
 import { sendError, sendResponse } from '../utils/response';
 import { pool } from '../db';
 import bcrypt from 'bcryptjs';
+import { PoolClient } from 'pg';
+
+export const createUserSetting = async (client: PoolClient, userId: string, res: Response) => {
+    try {
+        const query = (`
+            INSERT INTO user_settings (
+                user_id,
+                profile_visibility,
+                show_email,
+                show_phone_number,
+                show_favorites,
+                allow_following,
+                active_status
+            )
+            VALUES ($1, $2, $3, $4, $5, $6, $7);
+        `)
+        await client.query(query, [userId, 'public', true, true, true, true, "Active"]);
+    } catch (error) {
+        if (error instanceof Error) sendError(res, error.message);
+        throw error;
+    }
+}
 
 export const getUserSettings = async (req: Request, res: Response) => {
     try {
@@ -26,10 +48,15 @@ export const getUserSettings = async (req: Request, res: Response) => {
                         ORDER BY lh.login_time DESC
                     ) FILTER (WHERE lh.login_id IS NOT NULL),
                     '[]'::json
-                ) AS login_history
+                ) AS login_history,
+                CASE WHEN uap.user_id = us.user_id 
+                    THEN TRUE
+                    ELSE FALSE
+                END AS is_already_linked
             FROM user_settings us
             LEFT JOIN login_history lh
                 ON lh.user_id = us.user_id
+            JOIN user_auth_providers uap ON uap.user_id = us.user_id 
             WHERE us.user_id = $1
             GROUP BY
                 us.setting_id,
@@ -39,11 +66,12 @@ export const getUserSettings = async (req: Request, res: Response) => {
                 us.show_phone_number,
                 us.show_favorites,
                 us.allow_following,
-                us.active_status;
+                us.active_status,
+                is_already_linked;
         `;
         const result = await pool.query(query, [userId]);
-        console.log(userId)
         if (result?.rows[0]) {
+            console.log(result.rows[0].is_already_linked)
             sendResponse(res, result.rows[0]);
             return;
         }
@@ -168,7 +196,6 @@ export const checkPassword = async (req: Request, res: Response) => {
         const user = getUserByEmail.rows[0];
 
         if (!user) {
-            console.log(user, email)
             return sendError(res, "Account does not exist!");
         }
 
@@ -215,5 +242,27 @@ export const getLoginHistory = async (req: Request, res: Response) => {
     } catch (error) {
         if (error instanceof Error) sendError(res, error.message);
         throw error;
+    }
+}
+
+export const deleteAccount = async (req: Request, res: Response) => {
+    const client = await pool.connect();
+    try {
+        await client.query("BEGIN;");
+        const userIdResult = await pool.query(`
+            DELETE FROM users WHERE id = $1 RETURNING id`, [req.user!.userId]);
+        
+        if(!userIdResult.rows.length) return sendError(res, ""); 
+        await pool.query(`DELETE FROM user_auth_providers WHERE id = $1;`, [userIdResult.rows[0].id]);
+        await client.query("COMMIT;");
+        client.release();
+        res.redirect(process.env.FRONTEND_URL! + '/login');
+    } catch (error) {
+        await client.query("ROLLBACK");
+        client.release();
+        if (error instanceof Error) sendError(res, error.message);
+        throw error;
+    } finally {
+        client.release();
     }
 }

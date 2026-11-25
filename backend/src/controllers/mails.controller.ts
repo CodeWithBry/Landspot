@@ -1,25 +1,18 @@
 import { Response, Request } from "express";
 import { sendResponse, sendError } from "../utils/response";
 import { pool } from "../db";
-import { Resend } from "resend";
-
-const resend = new Resend(process.env.RESEND_API_KEY);
+import { transporter } from "../services/nodemailerServices";
+import { SMTPSentMessageInfo } from "nodemailer";
 
 export async function sendMail(req: Request, res: Response) {
     const { html, subject, message_description, agent_name, agent_email, user_id, sender_email, sender_id, sender_name } = req.body;
     try {
-        const info = await Promise.race([
-            resend.emails.send({
-                from: "onboarding@resend.dev",
-                to: agent_email,
-                subject,
-                html
-            }),
-
-            new Promise((_, reject) => setTimeout(() => {
-                () => reject(new Error("Email sending timed out after 1 minute."));
-            }, 60 * 1000))
-        ]);
+        const info: SMTPSentMessageInfo = await transporter.sendMail({
+            from: "Landspot.app@gmail.com",
+            to: agent_email,
+            subject: "OTP Verification Code - Landspot",
+            html: "<h1>Welcome to Landspot!</h1>",
+        });
 
         await pool.query(`
                 INSERT INTO mails (html, subject, message_description, agent_name, agent_email, user_id, sender_email, sender_id, sender_name)
@@ -65,7 +58,7 @@ export const getMailById = async (req: Request, res: Response) => {
 
 export const seenMail = async (req: Request, res: Response) => {
     try {
-        const {mail_id} = req.params;
+        const { mail_id } = req.params;
         const query = `
             UPDATE mails 
             SET is_seen = TRUE 
@@ -87,7 +80,7 @@ export const seenMail = async (req: Request, res: Response) => {
 export const getUnseenMailsLength = async (req: Request, res: Response) => {
     try {
         const query = `SELECT * FROM mails WHERE user_id = $1 AND is_seen = $2`;
-        const result = await pool.query(query, [req.user!.userId, false]);  
+        const result = await pool.query(query, [req.user!.userId, false]);
         sendResponse(res, result.rows.length);
     } catch (error) {
         if (error instanceof Error) sendError(res, error.message);

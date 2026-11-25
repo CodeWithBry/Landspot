@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { requireAuth } from "../middleware/auth.middleware";
-import { getUserSettings, updateUserSettings, restoreToDefault, checkPassword, changePassword, getLoginHistory } from "../controllers/settings.controller";
+import { getUserSettings, updateUserSettings, restoreToDefault, checkPassword, changePassword, getLoginHistory, deleteAccount } from "../controllers/settings.controller";
 
 const router = Router();
 
@@ -10,5 +10,6 @@ router.post('/check-password', requireAuth, checkPassword);
 router.put('/change-password', requireAuth, changePassword);
 router.put('/update-user-settings', requireAuth, updateUserSettings);
 router.put('/restore-default-settings', requireAuth, restoreToDefault);
+router.delete('/delete-account', requireAuth, deleteAccount);
 
 export default router;

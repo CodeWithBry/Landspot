@@ -4,8 +4,7 @@ import { Dispatch, SetStateAction } from "react";
 export type PrivacyProps = {
     settings: UserSettingsType,
     setSettings: Dispatch<SetStateAction<UserSettingsType>>,
-    setShowSave: Dispatch<SetStateAction<boolean>>,
-    isLoading: boolean,
+    setShowSave: Dispatch<SetStateAction<boolean>>
 }
 
 function Privacy(props: PrivacyProps) {

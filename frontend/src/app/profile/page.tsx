@@ -258,7 +258,7 @@ function Profile() {
 
                             {
                                 profile?.banner_photo_url ?
-                                    <img src={profile?.banner_photo_url ?? null} alt="banner_photo" className="mx-10 my-2 object-cover h-full w-full rounded-md shadow-sm" /> :
+                                    <img src={profile?.banner_photo_url ?? null} alt="banner_photo" className="mx-4 sm:mx-10 my-2 object-cover h-full w-full rounded-md shadow-sm" /> :
                                     <label
                                         className="w-full h-full bg-gray-200 flex justify-center items-center mx-10 rounded-md">
                                         <p className="text-xs w-fit text-gray-400">No Banner Photo.</p>
@@ -274,14 +274,14 @@ function Profile() {
                                 onChange={(e) => handleOnPictureChange(e, "banner")} />
                         </div>
                         {/* Profile Image and Names */}
-                        <div className="flex flex-col md:flex-row gap-4 mx-10 my-4">
+                        <div className="flex flex-col items-center md:flex-row gap-4 mx-4 sm:mx-10 my-4">
                             <div
-                                className="w-full bg-gray-300 h-60 md:w-40 md:h-40 flex shrink-0 justify-center items-center border-3 border-gray-500 md:rounded-full md:overflow-hidden cursor-pointer" >
+                                className="w-3/8  h-auto bg-gray-300 mt-[-80px] md:mt-0 md:w-40 md:h-40 flex shrink-0 justify-center items-center border-3 border-gray-500 rounded-full overflow-hidden cursor-pointer" >
                                 {/* <label className="absolute w-full h-full flex justify-center items-center opacity-0 bg-semi-transparent hover:opacity-100 transition-all" htmlFor="profile-picture">
                                 <Pencil className="w-auto h-[40%]" scale={1} />
                             </label> */}
                                 <div className="w-full h-full flex justify-center items-center" onClick={handleProfilePictureOnClick}>
-                                    <img src={profile?.profile_photo_url.length ? profile.profile_photo_url : "./empty-profile.svg"} alt="profile-picture" className="w-full h-full object-cover" />
+                                    <img src={profile?.profile_photo_url?.length ? profile.profile_photo_url : "./empty-profile.svg"} alt="profile-picture" className="w-full h-full object-cover" />
                                 </div>
                                 <DropDown menuRef={profileMenuRef} isMenuVisible={isProfileMenuVisible} menuPosition={profileMenuPosition} actions={pfpActions} />
 
@@ -296,7 +296,12 @@ function Profile() {
                             <div className="flex flex-col my-auto font-serif w-full gap-2">
                                 <div className="flex flex-col gap-1.5">
                                     <span className="text-black text-sm font-semibold">User Name</span>
-                                    <input type="text" id="profile-name" value={profile?.user_name ?? ""} className="border-2 border-gray-800 rounded-md full h-auto text-sm px-2 py-1.5" />
+                                    <input 
+                                        type="text" 
+                                        id="profile-name" 
+                                        value={profile?.user_name ?? ""} 
+                                        className="border-2 border-gray-800 rounded-md full h-auto text-sm px-2 py-1.5" 
+                                        onChange={(e) => handleContentOnChange(e, "user_name")}  />
                                 </div>
 
                                 <div className="flex flex-col sm:flex-row gap-2 w-full">
@@ -323,7 +328,7 @@ function Profile() {
                         </div>
 
                         {/* Email, Contact Number and Bio */}
-                        <div className="flex flex-col gap-2 mx-10">
+                        <div className="flex flex-col gap-2 mx-4 sm:mx-10">
                             <div className="w-full h-px bg-gray-300 flex flex-col md:flex-row gap-4 my-4" />
                             <div className="flex flex-col sm:flex-row gap-2 w-full">
                                 <label htmlFor="email" className="flex flex-col w-full gap-1.5">
@@ -356,12 +361,12 @@ function Profile() {
                         </div>
 
                         {/* Social Media Accounts */}
-                        <div className="flex flex-col gap-2 mx-10 mb-5">
+                        <div className="flex flex-col gap-2 mx-4 sm:mx-10 mb-5">
                             <div className="w-full h-px bg-gray-300 flex flex-col md:flex-row gap-4 my-4" />
                             <div className="flex flex-col gap-2 w-full">
                                 {/* Social Media */}
                                 <div className="flex flex-col w-full gap-2">
-                                    <span className="text-black text-sm font-semibold">Social Media Accouunts</span>
+                                    <span className="text-black text-md font-semibold">Social Media Accouunts</span>
                                     <label
                                         htmlFor="facebook"
                                         className="flex gap-px items-center  border-2 border-gray-800 rounded-md">
@@ -412,7 +417,7 @@ function Profile() {
                                 {/* Website Link */}
                                 <div className="flex flex-col w-full gap-1.5">
                                     <div className="flex flex-col w-full gap-1.5">
-                                        <span className="text-black text-sm font-semibold">Website Link</span>
+                                        <span className="text-black text-md font-semibold">Website Link</span>
                                         <label
                                             className="flex gap-2 items-center border-2 border-gray-800 rounded-md">
                                             <FontAwesomeIcon
@@ -437,8 +442,6 @@ function Profile() {
                             </div>
                         </div>
                     </div>
-
-
                 </div>
             </section>
         </>

@@ -8,12 +8,18 @@ import CloudinaryRouter from "./routes/cloudinaryRoute";
 import FavoritesRouter from "./routes/favoritesRoute"
 import MailsRoute from "./routes/mailsRoute";
 import UserSettingsRoute from "./routes/settingsRoute";
+import OTPRoute from "./routes/otpRoute";
 import cookieParser from "cookie-parser";
 
 export const app = express();
 
+const allowedOrigins = [
+    'http://localhost:3000',
+    'https://landspot.vercel.app'
+];
+
 app.use(cors({ 
-    origin: process.env.FRONTEND_URL || 'http://localhost:3000',
+    origin: allowedOrigins,
     credentials: true,
 }))
 app.use(express.json())
@@ -25,3 +31,4 @@ app.use('/api/cloudinary', CloudinaryRouter);
 app.use('/api/favorites', FavoritesRouter);
 app.use('/api/mails', MailsRoute);
 app.use('/api/user-settings', UserSettingsRoute)
+app.use('/api/otp', OTPRoute)

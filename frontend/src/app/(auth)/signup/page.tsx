@@ -1,9 +1,10 @@
 "use client";
 
+import LoadingAnimation from "@/components/ui/LoadingAnimation";
 import { useAuth } from "@/hooks/useAuth";
-import { AlertCircle, WifiOff, X } from "lucide-react";
+import { X } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { ChangeEvent, useEffect, useState } from "react";
 
 type FormAuth = {
@@ -15,8 +16,9 @@ type FormAuth = {
 }
 
 export default function Singup() {
-  const { signup } = useAuth();
+  const { signup, registerWithGoogle } = useAuth();
   const navigation = useRouter();
+  const path = useSearchParams();
   const [failedToCreateAccount, setFailedToCreateAccount] = useState<boolean>(false);
   const [loadingAuth, setLoadingAuth] = useState<boolean>(false);
   const [isInitiallySubmitted, setIsInitiallySubmitted] = useState<boolean>(false);
@@ -89,16 +91,20 @@ export default function Singup() {
     // Check for possible input violations
     for (let i = 1; i < 5; i++) {
       errorOccured = displayViolation(null, i, true);
-      if(errorOccured) break;
+      if (errorOccured) break;
     }
 
-    if(errorOccured) {
+    if (errorOccured) {
       setLoadingAuth(false);
       return;
     }
 
+    if (path.get("method") === "google") {
+      return submitWithGoogle();
+    }
+
     try {
-      const res = await signup(form.email, form.userName, form.password, form.role);
+      const res = await signup(form.email.toLowerCase(), form.userName, form.password, form.role);
       setLoadingAuth(false);
       if (res?.includes("already used")) {
         setLoadingAuth(false);
@@ -111,20 +117,32 @@ export default function Singup() {
       setLoadingAuth(false);
       setFailedToCreateAccount(true);
       if (error instanceof Error) {
-        // Check for possible input violations
-        for (let i = 1; i < 5; i++) {
-          displayViolation(null, i, true);
-        }
-        setErrorDesc(error.message);
+        setErrorDesc("Failed to create account.");
         throw error;
       }
 
     }
   }
 
+  async function submitWithGoogle() {
+    setLoadingAuth(true);
+    try {
+      const getMessage = await registerWithGoogle(form.userName, form.role, form.password);
+      if (getMessage == "Success") {
+        setTimeout(() => {
+          navigation.push("/");
+        }, 1000);
+      }
+    } catch (error) {
+      setFailedToCreateAccount(true);
+      console.log(error);
+    } finally {
+      setLoadingAuth(false);
+    }
+  }
+
   useEffect(() => {
     if (failedToCreateAccount) {
-      console.log(failedToCreateAccount)
       const timer = setTimeout(() => setFailedToCreateAccount(false), 2000);
 
       return () => clearTimeout(timer);
@@ -134,23 +152,20 @@ export default function Singup() {
   return (
     <section className="w-full h-dvh grid grid-cols-1 items-center relative">
       {/* error wrapper */}
-      {(failedToCreateAccount || loadingAuth) && <div className="absolute z-2 w-full h-full top-0 left-0 bg-semi-transparent flex place-items-center justify-center">
-        {
-          loadingAuth ?
-            <div className="border-5 border-accent-500 border-b-transparent w-12 h-12 bg-transparent animate-spin rounded-full" /> :
-            failedToCreateAccount && <div className="flex flex-col justify-center place-items-center bg-red-100 p-5 gap-1 border-2 border-red-600 rounded-xl text-red-600">
-              <div className="flex justify-center place-items-center w-16 h-16 rounded-full mb-3">
-                {errorDesc.includes("Network") ? <WifiOff size={10} className="shrink-0 w-10 h-10" /> : <AlertCircle size={10} className="shrink-0 w-10 h-10" />}
-              </div>
-              <h1 className="text-red-600 text-md font-serif text-center" id="error-description">{errorDesc}</h1>
-            </div>
-        }
+      <LoadingAnimation condition={loadingAuth} />
+      {failedToCreateAccount && <div className="absolute z-1 top-0 left-0 bg-semi-transparent w-full h-full flex flex-col justify-center place-items-center">
+        <div className="flex flex-col justify-center place-items-center bg-red-100 w-50 h-50 gap-1 px-3 py-2 border-2 border-red-600 rounded-xl text-red-600">
+          <div className="flex justify-center place-items-center w-16 h-16 rounded-full border-3 border-red-600">
+            <X size={10} className="shrink-0 w-10 h-10" />
+          </div>
+          <h1 className="text-red-600 text-xl font-serif text-center">Error. Username or password is incorrect.</h1>
+        </div>
       </div>}
 
       {/* Contents */}
       <div className="w-full h-full overflow-hidden overflow-y-auto flex align-middle justify-center bg-transparent">
         <div className="w-fit h-fit flex flex-col gap-4 bg-[rgba(255,255,255,0.9)] px-7 py-5 ">
-          <div className="flex-col flex gap-1 mb-5">
+          <div className="flex-col flex gap-1 my-5">
             <h1 className="font-bold text-3xl w-full text-left text-nowrap font-serif">Create an Account!</h1>
             <p className="font-serif text-text-muted">Please enter your account details.</p>
           </div>
@@ -167,19 +182,25 @@ export default function Singup() {
               }} />
             <span id="username-violation" className="font-serif font-bold text-red-600 text-sm"></span>
           </label>
-          <label className="flex flex-col gap-1">
-            <span className="text-black font-sepmibold font-serif">Email</span>
-            <input
-              className="border border-text-muted font-serif py-2 px-2 indent-3"
-              placeholder="ex. juandelacruz@example.com"
-              type="email"
-              value={form.email}
-              onChange={(e: ChangeEvent<HTMLInputElement>) => {
-                setForm(prev => ({ ...prev, email: e.target.value }));
-                displayViolation(e, 2);
-              }} />
-            <span id="email-violation" className="font-serif font-bold text-red-600 text-sm"></span>
-          </label>
+          {
+            (path.get("method") === 'google') == false &&
+            <>
+              <label className="flex flex-col gap-1">
+                <span className="text-black font-sepmibold font-serif">Email</span>
+                <input
+                  className="border border-text-muted font-serif py-2 px-2 indent-3"
+                  placeholder="ex. juandelacruz@example.com"
+                  type="email"
+                  value={form.email}
+                  onChange={(e: ChangeEvent<HTMLInputElement>) => {
+                    setForm(prev => ({ ...prev, email: e.target.value }));
+                    displayViolation(e, 2);
+                  }} />
+                <span id="email-violation" className="font-serif font-bold text-red-600 text-sm"></span>
+              </label>
+
+            </>
+          }
           <label className="flex flex-col gap-1">
             <span className="text-black font-semibold font-serif">Password</span>
             <input
@@ -224,7 +245,10 @@ export default function Singup() {
             <hr className="bg-gray-500 h-0.5 w-full" />
           </div>
 
-          <button className="w-full flex items-center justify-center opacity-40 gap-2 py-3 bg-transparent border border-gray-400 cursor-pointer text-white font-serif font-semibold active:opacity-100" >
+          <button className="w-full flex items-center justify-center opacity-40 gap-2 py-3 bg-transparent border border-gray-400 cursor-pointer text-white font-serif font-semibold active:opacity-100"
+            onClick={() => {
+              window.location.href = `${process.env.NEXT_PUBLIC_API_URL}api/auth/google`
+            }} >
             <img src="./google.png" width={30} height={30} />
             <span className="text-black">Google</span>
           </button>

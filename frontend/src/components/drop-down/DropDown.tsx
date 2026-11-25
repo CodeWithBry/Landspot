@@ -35,12 +35,12 @@ function DropDown({
                     </>
 
                     if(el.elementType == "btn") {
-                        return <button className={elClassName} onClick={el.actionPerformed}>
+                        return <button className={elClassName} key={el.actionName} onClick={el.actionPerformed}>
                             {component}
                         </button>
                     }
 
-                    return <label htmlFor={el.htmlFor} className={elClassName} onClick={el.actionPerformed}>
+                    return <label htmlFor={el.htmlFor} key={el.actionName} className={elClassName} onClick={el.actionPerformed}>
                         {component}
                     </label>
                 })

@@ -3,6 +3,7 @@ import { pool } from '../db';
 import bcrypt from 'bcryptjs';
 import { sendError, sendResponse } from '../utils/response';
 import { signToken, verifyToken } from '../utils/jwt';
+import { createUserSetting } from './settings.controller';
 
 export const register = async (req: Request, res: Response) => {
     const { email, user_name, password, role } = req.body;
@@ -24,15 +25,17 @@ export const register = async (req: Request, res: Response) => {
                 INSERT INTO profiles (user_id, user_name, email, role)
                 VALUES ($1, $2, $3, $4);
             `, [getUserData.id, getUserData.user_name, email, getUserData.role])
+            await createUserSetting(client, getUserData.id, res);
             await client.query("COMMIT");
-
-            return sendResponse(res, { mess: "Successfully Created an Account!" });
+            client.release();
+            return sendResponse(res, "Successfully Created an Account!");
         }
-
-        return sendResponse(res, { mess: "Email is already used!" });
+        client.release();
+        sendResponse(res, "Email is already used!");
     } catch (error) {
         sendError(res, "Error occurred");
         await client.query("ROLLBACK;");
+        client.release();
         throw error;
     }
 }
@@ -40,9 +43,8 @@ export const register = async (req: Request, res: Response) => {
 export const login = async (req: Request, res: Response) => {
     const { email, password } = req.body;
     try {
-        const getUserByEmail = await pool.query(`SELECT * FROM users WHERE email = $1`, [email]);
+        const getUserByEmail = await pool.query(`SELECT id, user_name, email, role, created_at, password_hash FROM users WHERE email = $1`, [email]);
         const user = getUserByEmail.rows[0];
-
         if (!user) {
             return sendError(res, "Account does not exist!");
         }
@@ -54,22 +56,20 @@ export const login = async (req: Request, res: Response) => {
             return sendError(res, 'Email or Password is not correct. Try again');
         }
 
-        const token = signToken({ userId: user.id, role: user.role });
+        const token = signToken({ userId: user.id, role: user.role, sessionId: "" });
         res.cookie("access_token", token, {
             httpOnly: true,
             secure: process.env.NODE_ENV === "production",
             sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
             maxAge: 7 * 24 * 60 * 60 * 1000
         })
-        sendResponse(res, {
-            user
-        });
+        sendResponse(res, { user });
     } catch (error) {
         if (error instanceof Error) sendError(res, error.message);
         throw error;
     }
 }
-
+    
 export const logOut = async (req: Request, res: Response) => {
     try {
         res.clearCookie("access_token", {

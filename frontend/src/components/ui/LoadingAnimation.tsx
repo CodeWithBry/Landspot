@@ -43,7 +43,7 @@ function LoadingAnimation({ condition }: Props) {
     }, [condition]);
 
     return (
-        <div className={`absolute z-1 bg-semi-transparent w-full h-full ${(condition) || !showElements ? "block" : "hidden"}`} >
+        <div className={`absolute z-1 top-0 left-0 bg-semi-transparent w-full h-full ${(condition) || !showElements ? "block" : "hidden"}`} >
             <div className="h-1 absolute top-0 z-1 rounded-md bg-accent-600 transition-all" style={{ width: loadingBar + "%" }} />
         </div>
     )

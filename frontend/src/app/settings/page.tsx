@@ -6,87 +6,44 @@ import { useUserSettings } from "@/hooks/useUserSettings";
 import { Actions } from "@/types/DropDownType";
 import { NavigationContextType } from "@/types/NavigationContextType";
 import { UserSettingsType } from "@/types/UserSettingsType";
-import { ChevronDown, ChevronUp, Delete, LockKeyhole, LogOutIcon, Menu, ShieldCheck, UserRound, X } from "lucide-react";
+import { ChevronDown, ChevronUp, LockKeyhole, LogOutIcon, Menu, ShieldCheck, Trash, UserRound, X } from "lucide-react";
 import { MouseEvent, useContext, useEffect, useRef, useState } from "react";
 import ChangePassword from "./ChangePassword";
 import Privacy from "./Privacy";
 import Security from "./Security";
 import Account from "./Account";
-import BreadToast from "@/components/bread-toast/BreadToast";
 import LoginHistory from "./LoginHistory";
 import { api } from "@/lib/api";
 import Confirmation from "@/components/confirmation/Confirmation";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import LoadingAnimation from "@/components/ui/LoadingAnimation";
+import VerifyPassword from "./VerifyPassword";
+import ContentLoading from "./ContentLoading";
 
 type SettingsAction = Omit<Actions, "actionName"> & {
     actionName: "Privacy" | "Security" | "Account";
 };
 
-function ContentLoading() {
-    return <>
-        <div className="flex flex-col gap-4 w-full shadow-sm rounded-md px-4 py-4 loading-component">
-            <h2 className="font-serif font-bold sm:text-2xl text-xl loading-component w-1/2 rounded-md h-7 shadow-sm"></h2>
-
-            <div className="flex flex-col gap-6">
-                <h5 className="text-md font-serif font-bold loading-component w-1/2 rounded-md h-5 shadow-sm"></h5>
-                <label htmlFor="everyone" className="flex justify-baseline items-center ml-3 gap-2">
-                    <div className="w-3 h-3 loading-component shadow-sm"></div>
-                    <span className="loading-component w-full h-4 shadow-sm"></span>
-                </label>
-                <label htmlFor="followers" className="flex justify-baseline items-center ml-3 gap-2">
-                    <div className="w-3 h-3 loading-component shadow-sm"></div>
-                    <span className="loading-component w-full h-4 shadow-sm"></span>
-                </label>
-                <label htmlFor="only-me" className="flex justify-baseline items-center ml-3 gap-2">
-                    <div className="w-3 h-3 loading-component shadow-sm"></div>
-                    <span className="loading-component w-full h-4 shadow-sm"></span>
-                    <span></span>
-                </label>
-            </div>
-
-            <div className="flex flex-col gap-6">
-                <h5 className="text-md font-serif font-bold loading-component w-1/2 rounded-md h-5 shadow-sm"></h5>
-                <label htmlFor="email-addess" className="flex justify-baseline items-center ml-3 gap-2">
-                    <div className="w-3 h-3 loading-component shadow-sm"></div>
-                    <span className="loading-component w-full h-4 shadow-sm"></span>
-                </label>
-                <label htmlFor="phone-number" className="flex justify-baseline items-center ml-3 gap-2">
-                    <div className="w-3 h-3 loading-component shadow-sm"></div>
-                    <span className="loading-component w-full h-4 shadow-sm"></span>
-                </label>
-            </div>
-
-            <div className="flex flex-col gap-6">
-                <h5 className="text-md font-serif font-bold loading-component w-1/2 rounded-md h-5 shadow-sm"></h5>
-                <label htmlFor="online-status" className="flex justify-baseline items-center ml-3 gap-2">
-                    <div className="w-3 h-3 loading-component shadow-sm"></div>
-                    <span className="loading-component w-full h-4 shadow-sm"></span>
-                </label>
-                <label htmlFor="user-follow" className="flex justify-baseline items-center ml-3 gap-2">
-                    <div className="w-3 h-3 loading-component shadow-sm"></div>
-                    <span className="loading-component w-full h-4 shadow-sm"></span>
-                </label>
-            </div>
-        </div>
-    </>
-}
-
 export default function Settings() {
-    const { showMenu, setShowMenu, notifs, setNotifs } = useContext(navContext) as NavigationContextType;
-    const { user, logout } = useAuth();
+    const { showMenu, setShowMenu, setNotifs } = useContext(navContext) as NavigationContextType;
+    const { user, logout, sendOTPToMail } = useAuth();
     const userSettings = useUserSettings();
     const router = useRouter();
     const menuRef = useRef<HTMLDivElement | null>(null);
+    const path = useSearchParams();
+    const googleLinkPending = path.get("googleLink");
+    const error = path.get("error");
+    const tab = path.get("tab") as "Privacy" | "Security" | "Account" | null;
     const [showActions, setShowActions] = useState<boolean>(false);
     const [showSave, setShowSave] = useState<boolean>(false);
     const [isLoading, setIsLoading] = useState<boolean>(true);
-    const [isChangingPassword, setIsChangingPassword] = useState(false);
     const [showLoginHistory, setShowLoginHistory] = useState(false);
     const [showConfirm, setShowConfirm] = useState<boolean>(false);
     const [isConfirming, setIsConfirming] = useState<boolean>(false);
-    const [showElements, setShowElements] = useState(false);
-    const [loadingBar, setLoadingBar] = useState<number>(0);
+    const [isChangingPassword, setIsChangingPassword] = useState<boolean>(false);
+    const [showVerifyPass, setShowVerifyPass] = useState(false);
+    const [isPassVerified, setIsPassVerified] = useState(false);
+    const [forDeleteAcc, setForDeleteAcc] = useState(false);
     const [settingTab, setSettingTab] = useState<"Privacy" | "Security" | "Account">("Privacy");
     const [settings, setSettings] = useState<UserSettingsType>({
         setting_id: "",
@@ -96,7 +53,7 @@ export default function Settings() {
         show_phone_number: true,
         show_favorites: true,
         allow_following: true,
-        active_status: "Active"
+        active_status: "Active",
     });
     const style = `rounded-md shadow-md absolute top-full right-0 bg-white z-1 ${showActions ? 'block' : 'hidden'}`
     const actions: SettingsAction[] | { actionName: "Privacy" | "Security" | "Account" } = [
@@ -134,16 +91,45 @@ export default function Settings() {
     const props = {
         userSettings,
         settings,
-        setIsChangingPassword,
         setSettings,
+        forDeleteAcc,
+        showVerifyPass,
+        setShowVerifyPass,
+        isPassVerified,
+        setIsPassVerified,
+        setIsChangingPassword,
         setShowSave,
-        isLoading
+
+        // functions
+        closeDialogBox
+    }
+    const confirmationProps = {
+        showConfirm,
+        setShowConfirm,
+        fn: forDeleteAcc ? handleShowVerify : proceedToLogOut,
+        icon: forDeleteAcc ? <Trash size={50} className="text-red-500" /> : <LogOutIcon size={50} className="text-orange-500" />,
+        confirmationDescription: forDeleteAcc ? "Are you sure you want to delete your account?" : "Are you sure you want to log out of your account?",
+        confirmationTitle: forDeleteAcc ? "Delete Account" : "Log Out",
+        confirmationButton: forDeleteAcc ? "Delete account" : "Log Out",
+        color_theme: forDeleteAcc ? "red" : "orange",
     }
 
     function handleShowMenu(e: MouseEvent<HTMLButtonElement>) {
         if (menuRef.current && menuRef.current.contains(e.target as Node)) return;
         setShowActions(prev => !prev);
     };
+
+    function handleShowVerify() {
+        setShowVerifyPass(prev => !prev);
+        setShowConfirm(false);
+    }
+
+    function closeDialogBox() {
+        setShowVerifyPass(false);
+        setIsPassVerified(false);
+        setIsChangingPassword(false);
+        setForDeleteAcc(false);
+    }
 
     async function saveChanges() {
         try {
@@ -184,7 +170,6 @@ export default function Settings() {
         }
     }
 
-
     useEffect(() => {
         userSettings.getUserSettings()
             .then(res => {
@@ -195,6 +180,24 @@ export default function Settings() {
                 setIsLoading(false);
             })
     }, [])
+
+    useEffect(() => {
+        if (googleLinkPending) {
+            const email = path.get("googleMail") as string;
+            setIsConfirming(true);
+            sendOTPToMail(email).then((res: boolean | Error | undefined) => {
+                setIsConfirming(false);
+                if(typeof res == "boolean" && res == true) {
+                    window.location.href = `${process.env.NEXT_PUBLIC_FRONTEND_URL}otp?purpose=${googleLinkPending}`
+                }
+            })
+        }
+    }, [googleLinkPending]);
+
+    useEffect(() => { 
+        if (tab) setSettingTab(tab);
+        if(error) setNotifs(prev => [...prev, { notifMessage: error, id: crypto.randomUUID(), isError: true }])
+    }, [tab, error])
 
     useEffect(() => {
         if (menuRef.current) {
@@ -212,16 +215,12 @@ export default function Settings() {
     }, [menuRef.current]);
 
     return (<>
-        <LoadingAnimation condition={isConfirming}/>
+        <LoadingAnimation condition={isConfirming} />
         <section className="w-full h-full relative flex justify-center overflow-x-hidden overflow-y-scroll z-0">
-            <ChangePassword isChangingPassword={isChangingPassword} setIsChangingPassword={setIsChangingPassword} user={user} />
+            <VerifyPassword {...props} />
+            <ChangePassword {...props} isChangingPassword={isChangingPassword} />
             <LoginHistory showLoginHistory={showLoginHistory} setShowLoginHistory={setShowLoginHistory} />
-            <Confirmation showConfirm={showConfirm} setShowConfirm={setShowConfirm} fn={proceedToLogOut} confirmationButton="Log out" confirmationDescription="Are you sure you want to log out of your account?" confirmationTitle="Confirm Logout" color_theme="orange" icon={<LogOutIcon size={50} className="text-orange-500" />}/>
-            <div className="flex flex-col w-fit h-fit absolute z-5 top-5 right-0 gap-2">
-                {notifs.map((n) => {
-                    return <BreadToast notif={n} setNotif={setNotifs} key={n.id} />
-                })}
-            </div>
+            <Confirmation {...confirmationProps} />
 
             <div
                 className="min-w-70 max-w-300 w-full h-full flex flex-col mx-5 mt-5 ">
@@ -254,7 +253,7 @@ export default function Settings() {
                     <div className="flex-col min-w-40 h-fit shadow-sm px py overflow-hidden rounded-md sm:flex hidden">
                         <h5 className="font-serif font-bold px-2 py-2 border-b-2 border-b-gray-400 text-gray-400 text-xs">Menu</h5>
                         {actions.map((tab, idx) => {
-                            return <label htmlFor={"setting-tab" + idx} className={`font-serif ${tab.actionName == settingTab ? "text-gray-900 bg-gray-200 font-bold" : "text-gray-500"} px-2 py-2 text-md cursor-pointer`}>
+                            return <label htmlFor={"setting-tab" + idx} key={"setting-tab" + idx} className={`font-serif ${tab.actionName == settingTab ? "text-gray-900 bg-gray-200 font-bold" : "text-gray-500"} px-2 py-2 text-md cursor-pointer`}>
                                 <input className="hidden" type="radio" name="setting-tab" id={"setting-tab" + idx} onChange={(e) => e.target.checked && setSettingTab(tab.actionName)} />
                                 <span>
                                     {tab.actionName}
@@ -269,7 +268,7 @@ export default function Settings() {
                                 settingTab == "Privacy" ?
                                     <Privacy {...props} /> :
                                     settingTab == "Security" ?
-                                        <Security {...props} showLoginHistory={showLoginHistory} setShowLoginHistory={setShowLoginHistory} setShowConfirm={setShowConfirm} /> :
+                                        <Security {...props} showLoginHistory={showLoginHistory} setShowLoginHistory={setShowLoginHistory} setShowConfirm={setShowConfirm} setIsChangingPassword={setIsChangingPassword} setForDeleteAcc={setForDeleteAcc} /> :
                                         <Account {...props} user={user ?? null} />
                         }
 

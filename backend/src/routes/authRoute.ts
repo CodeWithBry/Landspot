@@ -1,9 +1,13 @@
 import { Router } from "express";
 import { follow, getProfile, getUser, getUserListingsPreview, getUserProfilePreview, getUsers, login, logOut, register, searchUsers, unFollow, updateProfile } from "../controllers/auth.controller";
 import { requireAuth } from "../middleware/auth.middleware";
+import GoogleAuthRouter from "./googleAuthRoute";
+import { testFunc } from "../controllers/test.controller";
 
 const router = Router();
 
+router.use("/google", GoogleAuthRouter);
+router.get("/test", testFunc);
 router.post('/register', register);
 router.post('/login', login);
 router.get('/logout', logOut);

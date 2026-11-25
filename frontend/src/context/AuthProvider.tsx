@@ -1,22 +1,23 @@
 'use client'
 import { api } from "@/lib/api";
-import { AuthContextType, FollowType, GetUserListingsPreviewType, GetUsersType, LoginType, LogoutType, ProfileType, SignupType, User } from "@/types/AuthContextType";
-import { Listing } from "@/types/ListingType";
-import { useRouter } from "next/navigation";
+import { AuthContextType, ChangeVerifiedEmailType, FollowType, GetUserListingsPreviewType, GetUsersType, LinkWithGoogleType, LoginType, LogoutType, ProfileType, RegisterWithGoogleType, SendOTPToMailType, SignupType, User } from "@/types/AuthContextType";
+import { usePathname, useRouter } from "next/navigation";
 import { createContext, ReactNode, useContext, useEffect, useState } from "react";
 import { navContext } from "./NavigationProvider";
 import { NavigationContextType } from "@/types/NavigationContextType";
+import { ConfirmOTPType } from "../types/AuthContextType";
+import axios from "axios";
 
 export const AuthContext = createContext<AuthContextType | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
-    const { path } = useContext(navContext) as NavigationContextType;
     const router = useRouter();
+    const path = usePathname();
+    const { setNotifs } = useContext(navContext) as NavigationContextType;
     const [user, setUser] = useState<User | null>(null);
     const [profile, setProfile] = useState<ProfileType | null>(null);
     const [loadingAuthentication, setLoadingAuthentication] = useState<boolean>(false);
     const [failedToAuthenticate, setFailedToAuthenticate] = useState<boolean>(false);
     const [isDataLoaded, setIsDataLoaded] = useState<boolean>(false);
-
 
     // FUNCTIONS 
     const getUsers: GetUsersType = async (last_item: ProfileType | null, follower_profile_id: string | null, signal: AbortSignal): Promise<ProfileType[] | undefined> => {
@@ -24,17 +25,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             const result = await api.post(`/api/auth/get-users`, { last_item, follower_profile_id }, { signal });
             if (result) return result.data.data;
         } catch (error) {
-            console.log(error);
+            const notifMessage = axios.isAxiosError(error) ? error.response?.data?.mess
+                : "Something went wrong.";;
+            if (notifMessage) {
+                console.log(notifMessage)
+                setNotifs(prev => [...prev, { notifMessage: notifMessage, id: crypto.randomUUID(), isError: true }]);
+            }
         }
     }
 
     const signup: SignupType = async (email: string, user_name: string, password: string, role: "buyer" | "agent"): Promise<string | undefined> => {
         setLoadingAuthentication(true);
         try {
-            // if (password != confirmPassword) return setLoadingAuthentication(false);
             const result = await api.post('/api/auth/register', { email, user_name, password, role });
             setLoadingAuthentication(false);
-            return result.data.data.mess;
+            return result.data.data;
         } catch (error) {
             setLoadingAuthentication(false);
         }
@@ -47,7 +52,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             setUser(data.data.user);
             return data;
         } catch (error) {
-            setFailedToAuthenticate(true);
+            setTimeout(() => setFailedToAuthenticate(true), 300);
         } finally {
             setLoadingAuthentication(false);
         }
@@ -57,10 +62,95 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         try {
             const res = (await api.get('/api/auth/logout')).data.data;
             setUser(null);
-            if(push) router.push('/login');
+            if (push) router.push('/login');
             return res;
         } catch (error) {
             console.log(error)
+        }
+    }
+
+    const registerWithGoogle: RegisterWithGoogleType = async (username, role, password) => {
+        try {
+            const res = (await api.post('/api/auth/google/register', { username, role, password })).data.data;
+            setUser(res);
+            if (res) return "Success";
+        } catch (error) {
+            const notifMessage = axios.isAxiosError(error) ? error.response?.data?.mess
+                : "Something went wrong.";;
+            if (notifMessage) {
+                console.log(notifMessage)
+                setNotifs(prev => [...prev, { notifMessage: notifMessage, id: crypto.randomUUID(), isError: true }]);
+            }
+        }
+    }
+
+    const linkWithGoogle: LinkWithGoogleType = async (purpose) => {
+        try {
+            const res = (await api.post('/api/auth/google/link/confirm', { purpose: purpose ?? "" })).data.data;
+            setUser(res);
+            setNotifs(prev => [...prev, { notifMessage: "Account successfully linked!", id: crypto.randomUUID(), isError: false }]);
+            router.push('/settings');
+        } catch (error) {
+            const notifMessage = axios.isAxiosError(error) ? error.response?.data?.mess
+                : "Something went wrong.";
+            if (notifMessage) {
+                console.log(notifMessage)
+                setNotifs(prev => [...prev, { notifMessage: notifMessage, id: crypto.randomUUID(), isError: true }]);
+            }
+        }
+    }
+
+    const changeVerifiedEmail: ChangeVerifiedEmailType = async () => {
+        try {
+            await api.get('/api/auth/change-google-account');
+        } catch (error) {
+            const notifMessage = axios.isAxiosError(error) ? error.response?.data?.mess
+                : "Something went wrong.";;
+            if (notifMessage) {
+                console.log(notifMessage)
+                setNotifs(prev => [...prev, { notifMessage: notifMessage, id: crypto.randomUUID(), isError: true }]);
+            }
+        }
+    }
+
+    const cancelGoogleConfirmation = async () => {
+        try {
+            const result = await api.delete("/api/auth/google/cancel-confirmation");
+            if(result.data.data) router.push("/login") 
+        } catch (error) {
+            console.log(error);
+        }
+    }
+
+    const sendOTPToMail: SendOTPToMailType = async () => {
+        try {
+            const result = (await api.get("/api/otp/send-otp")).data.data;
+            if (result == "Email Sent") {
+                return true;
+            }
+        } catch (error) {
+            const notifMessage = axios.isAxiosError(error) ? error.response?.data?.mess
+                : "Something went wrong.";;
+            if (notifMessage) {
+                console.log(notifMessage)
+                setNotifs(prev => [...prev, { notifMessage: notifMessage, id: crypto.randomUUID(), isError: true }]);
+            };
+        }
+    }
+
+    const confirmOTP: ConfirmOTPType = async (otp, purpose) => {
+        try {
+            const isValid = (await api.post('/api/otp/confirm', { otp })).data.data as boolean | Error;
+            if (!(isValid instanceof Error)) {
+                (await linkWithGoogle(purpose));
+            }
+        } catch (error: unknown) {
+            const notifMessage = axios.isAxiosError(error) ? error.response?.data?.mess
+                : "Something went wrong.";;
+            if (notifMessage) {
+                console.log(notifMessage)
+                setNotifs(prev => [...prev, { notifMessage: notifMessage, id: crypto.randomUUID(), isError: true }]);
+            }
         }
     }
 
@@ -74,6 +164,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
     };
 
+    const getUserProfilePreview = async (profile_id: string | undefined, target_profile_id: string, signal: AbortSignal): Promise<undefined | ProfileType> => {
+        try {
+            const getProfile = await api.post(`/api/auth/get-user-profile-preview/${target_profile_id}`, { profile_id }, { signal });
+            const { data } = getProfile.data;
+            return data;
+        } catch (error) {
+            const notifMessage = axios.isAxiosError(error) ? error.response?.data?.mess
+                : "Something went wrong.";;
+            if (notifMessage) {
+                console.log(notifMessage)
+                setNotifs(prev => [...prev, { notifMessage: notifMessage, id: crypto.randomUUID(), isError: true }]);
+            }
+        }
+    }
+
+    const getUserListingsPreview: GetUserListingsPreviewType = async (user_id, last_item) => {
+        try {
+            const result = await api.post(`/api/auth/get-user-listings-preview/${user_id}`, { last_item });
+            return result.data.data;
+        } catch (error) {
+            const notifMessage = axios.isAxiosError(error) ? error.response?.data?.mess
+                : "Something went wrong.";;
+            if (notifMessage) {
+                console.log(notifMessage)
+                setNotifs(prev => [...prev, { notifMessage: notifMessage, id: crypto.randomUUID(), isError: true }]);
+            }
+        }
+    }
+
     const updateProfilePicture = async (file: File, profile_id: string): Promise<string | undefined> => {
         try {
             const formData = new FormData();
@@ -82,10 +201,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 headers: { "Content-Type": "singlepart/form-data" }
             });
             const { profile_photo_url } = result.data.data as { profile_photo_url: string };
-            setProfile(prev => prev ? ({...prev, profile_photo_url}) : null);
+            setProfile(prev => prev ? ({ ...prev, profile_photo_url }) : null);
             return profile_photo_url;
         } catch (error) {
-            console.log(error);
+            const notifMessage = axios.isAxiosError(error) ? error.response?.data?.mess
+                : "Something went wrong.";
+            if (notifMessage) {
+                console.log(notifMessage)
+                setNotifs(prev => [...prev, { notifMessage: notifMessage, id: crypto.randomUUID(), isError: true }]);
+            }
         }
     }
 
@@ -97,10 +221,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 headers: { "Content-Type": "singlepart/form-data" }
             });
             const { banner_photo_url } = result.data.data as { banner_photo_url: string };
-            setProfile(prev => prev ? ({...prev, banner_photo_url}) : null);
+            setProfile(prev => prev ? ({ ...prev, banner_photo_url }) : null);
             return banner_photo_url;
         } catch (error) {
-            console.log(error);
+            const notifMessage = axios.isAxiosError(error) ? error.response?.data?.mess
+                : "Something went wrong.";;
+            if (notifMessage) {
+                console.log(notifMessage)
+                setNotifs(prev => [...prev, { notifMessage: notifMessage, id: crypto.randomUUID(), isError: true }]);
+            }
         }
     }
 
@@ -108,26 +237,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         try {
             await api.post(`/api/auth/update-profile`, { ...profile });
         } catch (error) {
-            console.log(error);
-        }
-    }
-
-    const getUserProfilePreview = async (profile_id: string | undefined, target_profile_id: string, signal: AbortSignal): Promise<undefined | ProfileType> => {
-        try {
-            const getProfile = await api.post(`/api/auth/get-user-profile-preview/${target_profile_id}`, { profile_id }, { signal });
-            const { data } = getProfile.data;
-            return data;
-        } catch (error) {
-            console.log(error);
-        }
-    }
-
-    const getUserListingsPreview: GetUserListingsPreviewType = async (user_id, last_item) => {
-        try {
-            const result = await api.post(`/api/auth/get-user-listings-preview/${user_id}`, { last_item });
-            return result.data.data;
-        } catch (error) {
-            console.log(error);
+            const notifMessage = axios.isAxiosError(error) ? error.response?.data?.mess
+                : "Something went wrong.";;
+            if (notifMessage) {
+                console.log(notifMessage)
+                setNotifs(prev => [...prev, { notifMessage: notifMessage, id: crypto.randomUUID(), isError: true }]);
+            }
         }
     }
 
@@ -136,7 +251,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             const res = await api.post(`/api/auth/follow`, { follower_id, followed_id });
             return res.data.data
         } catch (error) {
-            console.log(error);
+            const notifMessage = axios.isAxiosError(error) ? error.response?.data?.mess
+                : "Something went wrong.";;
+            if (notifMessage) {
+                console.log(notifMessage)
+                setNotifs(prev => [...prev, { notifMessage: notifMessage, id: crypto.randomUUID(), isError: true }]);
+            }
         }
     }
 
@@ -145,7 +265,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             const res = await api.post(`/api/auth/unfollow`, { follower_id, followed_id });
             return res.data.data
         } catch (error) {
-            console.log(error);
+            const notifMessage = axios.isAxiosError(error) ? error.response?.data?.mess
+                : "Something went wrong.";;
+            if (notifMessage) {
+                console.log(notifMessage)
+                setNotifs(prev => [...prev, { notifMessage: notifMessage, id: crypto.randomUUID(), isError: true }]);
+            }
         }
     }
 
@@ -162,7 +287,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             })
             .catch((e) => {
                 console.log(e);
-                router.push("/login")
+                if (path != "/signup" && path != "/login" && !path.includes("otp")) {
+                    router.push("/login");
+                }
             })
             .finally(() => {
                 setLoadingAuthentication(false)
@@ -171,7 +298,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setIsDataLoaded(true);
     }, [user?.id])
 
-    return <AuthContext.Provider value={{ loadingAuthentication, failedToAuthenticate, setFailedToAuthenticate, user, profile, isDataLoaded, signup, login, logout, getUsers, getProfile, updateProfilePicture, updateBannerPicture, updateProfile, getUserProfilePreview, getUserListingsPreview, follow, unFollow }}>
+    const value = {
+        // Authentication results
+        loadingAuthentication, failedToAuthenticate, isDataLoaded, setFailedToAuthenticate,
+
+        // Important Values
+        user, profile,
+
+        // Authentication
+        signup, login, logout,
+
+        // Google Functions
+        registerWithGoogle, linkWithGoogle, changeVerifiedEmail, cancelGoogleConfirmation,
+
+        // OTP
+        sendOTPToMail, confirmOTP,
+
+        // User functions
+        getUsers, getUserListingsPreview,
+
+        // Profile functions
+        getProfile, getUserProfilePreview,
+        updateProfilePicture, updateBannerPicture, updateProfile,
+        follow, unFollow
+    };
+
+    return <AuthContext.Provider value={value}>
         {children}
     </AuthContext.Provider>
 }

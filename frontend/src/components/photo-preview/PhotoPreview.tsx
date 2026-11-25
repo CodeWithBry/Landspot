@@ -14,7 +14,7 @@ function PhotoPreview({ sourceImage, setSourceImage }: Props) {
             <button className='btn absolute z-3  top-5 right-5 bg-gray-300 shadow-sm' id="close-image-preview" onClick={() => setSourceImage("")}>
                 <X size={20} />
             </button>
-            <img src={sourceImage} alt={sourceImage} className='w-[90%] h-[90%] object-center object-contain border-4 border-gray-500 rounded-md relative z-2' />
+            <img src={sourceImage?.length ? sourceImage : undefined} alt={sourceImage?.length ? sourceImage : undefined} className='w-full h-[90%] object-center object-contain rounded-md relative z-2' />
         </div>
     )
 }

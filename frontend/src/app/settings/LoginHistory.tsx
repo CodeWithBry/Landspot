@@ -45,9 +45,6 @@ function LoginHistory(props: Props) {
         <div className={`${props.showLoginHistory ? "opacity-100 " : "opacity-0 hidden"} bg-semi-transparent absolute z-5 top-0 left-0 w-full h-full flex justify-center items-center`}>
             <label htmlFor="close-button-login-history" className="absolute bg-semi-transparent w-full h-full" />
             <div className="relative w-fit h-fit">
-                {/* <div className={`absolute z-1 bg-semi-transparent w-full h-full ${(isPassConfirming || isPasswordUpdating) || !showElements ? "block" : "hidden"}`} >
-                    <div className="h-1 absolute top-0 z-1 rounded-md bg-accent-600 transition-all" style={{ width: loadingBar + "%" }} />
-                </div> */}
                 <div className="w-100 h-fit flex flex-col gap-2 px-5 py-5 bg-white rounded-md shadow-sm">
                     <div className="w-full h-fit flex justify-between items-center">
                         <h2 className="font-bold text-xl">

@@ -6,7 +6,8 @@ export type UserSettingsType = {
     show_phone_number: boolean,
     show_favorites: boolean,
     allow_following: boolean,
-    active_status: 'Active' | 'Not-active' | 'Dont show'
+    active_status: 'Active' | 'Not-active' | 'Dont show',
+    is_already_linked?: boolean
 }
 
 export type GetUserSettings = () => Promise<UserSettingsType | undefined>;
