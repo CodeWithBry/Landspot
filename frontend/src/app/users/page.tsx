@@ -26,6 +26,7 @@ function Users() {
         try {
             const res = await getUsers(userLists[userLists.length - 1], profile_id, signal);
             if (res?.length && !(typeof res === "string")) {
+                if(res.length <= 9) setIsLastItem(true);
                 setUserLists(prev => {
                     if (!fetchAgain) {
                         return res;
@@ -53,6 +54,7 @@ function Users() {
         try {
             const { data } = (await api.post(`/api/auth/search-users/${searchVal}`, { last_item, profile_id: profile?.profile_id ?? null })).data;
             if (typeof data != "string") setUserLists(prev => {
+                if(data.length <= 9) setIsLastItem(true);
                 if (fetchAgain) return [...prev, ...data];
                 return data;
             })

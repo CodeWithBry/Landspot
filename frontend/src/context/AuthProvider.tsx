@@ -1,6 +1,6 @@
 'use client'
 import { api } from "@/lib/api";
-import { AuthContextType, ChangeVerifiedEmailType, FollowType, GetUserListingsPreviewType, GetUsersType, LinkWithGoogleType, LoginType, LogoutType, ProfileType, RegisterWithGoogleType, SendOTPToMailType, SignupType, User } from "@/types/AuthContextType";
+import { AuthContextType, CancelGoogleConfirmationType, ChangeVerifiedEmailType, FollowType, GetUserListingsPreviewType, GetUsersType, LinkWithGoogleType, LoginType, LogoutType, ProfileType, RegisterWithGoogleType, SendOTPToMailType, SignupType, User } from "@/types/AuthContextType";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, ReactNode, useContext, useEffect, useState } from "react";
 import { navContext } from "./NavigationProvider";
@@ -20,20 +20,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const [isDataLoaded, setIsDataLoaded] = useState<boolean>(false);
 
     // FUNCTIONS 
-    const getUsers: GetUsersType = async (last_item: ProfileType | null, follower_profile_id: string | null, signal: AbortSignal): Promise<ProfileType[] | undefined> => {
-        try {
-            const result = await api.post(`/api/auth/get-users`, { last_item, follower_profile_id }, { signal });
-            if (result) return result.data.data;
-        } catch (error) {
-            const notifMessage = axios.isAxiosError(error) ? error.response?.data?.mess
-                : "Something went wrong.";;
-            if (notifMessage) {
-                console.log(notifMessage)
-                setNotifs(prev => [...prev, { notifMessage: notifMessage, id: crypto.randomUUID(), isError: true }]);
-            }
-        }
-    }
-
     const signup: SignupType = async (email: string, user_name: string, password: string, role: "buyer" | "agent"): Promise<string | undefined> => {
         setLoadingAuthentication(true);
         try {
@@ -89,7 +75,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             const res = (await api.post('/api/auth/google/link/confirm', { purpose: purpose ?? "" })).data.data;
             setUser(res);
             setNotifs(prev => [...prev, { notifMessage: "Account successfully linked!", id: crypto.randomUUID(), isError: false }]);
-            router.push('/settings');
+            if(purpose == 'change-link') router.push('/settings?tab=Security');
+            else if(purpose == "link" && user?.id) router.push('/settings?tab=Security');
+            else if(purpose == "link" && !user?.id) router.push('/');
         } catch (error) {
             const notifMessage = axios.isAxiosError(error) ? error.response?.data?.mess
                 : "Something went wrong.";
@@ -97,6 +85,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 console.log(notifMessage)
                 setNotifs(prev => [...prev, { notifMessage: notifMessage, id: crypto.randomUUID(), isError: true }]);
             }
+
+            if(error instanceof Error) return error;
         }
     }
 
@@ -113,10 +103,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
     }
 
-    const cancelGoogleConfirmation = async () => {
+    const cancelGoogleConfirmation: CancelGoogleConfirmationType = async () => {
         try {
             const result = await api.delete("/api/auth/google/cancel-confirmation");
-            if(result.data.data) router.push("/login") 
+            if (result.data.data) router.push("/login")
         } catch (error) {
             console.log(error);
         }
@@ -142,9 +132,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         try {
             const isValid = (await api.post('/api/otp/confirm', { otp })).data.data as boolean | Error;
             if (!(isValid instanceof Error)) {
-                (await linkWithGoogle(purpose));
+                (linkWithGoogle(purpose));
             }
         } catch (error: unknown) {
+            const notifMessage = axios.isAxiosError(error) ? error.response?.data?.mess
+                : "Something went wrong.";;
+            if (notifMessage) {
+                console.log(notifMessage)
+                setNotifs(prev => [...prev, { notifMessage: notifMessage, id: crypto.randomUUID(), isError: true }]);
+            }
+        }
+    }
+
+    const getUsers: GetUsersType = async (last_item: ProfileType | null, follower_profile_id: string | null, signal: AbortSignal): Promise<ProfileType[] | undefined> => {
+        try {
+            const result = await api.post(`/api/auth/get-users`, { last_item, follower_profile_id }, { signal });
+            if (result) return result.data.data;
+        } catch (error) {
             const notifMessage = axios.isAxiosError(error) ? error.response?.data?.mess
                 : "Something went wrong.";;
             if (notifMessage) {
@@ -288,6 +292,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             .catch((e) => {
                 console.log(e);
                 if (path != "/signup" && path != "/login" && !path.includes("otp")) {
+                    setUser(null)
                     router.push("/login");
                 }
             })
@@ -309,7 +314,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         signup, login, logout,
 
         // Google Functions
-        registerWithGoogle, linkWithGoogle, changeVerifiedEmail, cancelGoogleConfirmation,
+        registerWithGoogle, changeVerifiedEmail, cancelGoogleConfirmation,
 
         // OTP
         sendOTPToMail, confirmOTP,

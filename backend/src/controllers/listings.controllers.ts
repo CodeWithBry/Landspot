@@ -38,6 +38,8 @@ export const getListings = async (req: Request, res: Response) => {
             l.lng,
             l.status,
             l.created_at,
+            p.email AS agent_email,
+            pi.profile_photo_url AS profile_photo,
             COALESCE(
                 json_agg(
                     json_build_object(
@@ -49,10 +51,12 @@ export const getListings = async (req: Request, res: Response) => {
                 ) FILTER (WHERE li.id IS NOT NULL), '[]'
             ) AS images
             FROM listings l
+            JOIN profiles p ON p.user_id = l.agent_id 
+            LEFT JOIN profile_images pi ON pi.profile_id = p.profile_id
             LEFT JOIN listing_images li ON li.listing_id = l.id
             WHERE 
                 l.created_at > $1
-            GROUP BY l.id
+            GROUP BY l.id, pi.profile_photo_url
             ORDER BY l.created_at DESC
         ;`);
         sendResponse(res, [...result.rows]);
@@ -81,6 +85,8 @@ export const getListingById = async (req: Request, res: Response) => {
                 l.lng,
                 l.status,
                 l.created_at,
+                p.email AS agent_email,
+                pi.profile_photo_url AS profile_photo,
                 COALESCE(
                     json_agg(
                         json_build_object(
@@ -91,15 +97,15 @@ export const getListingById = async (req: Request, res: Response) => {
                         ) ORDER BY li.display_order
                     ) FILTER (WHERE li.id IS NOT NULL), '[]'
                 ) AS images,
-            u.email,
             EXISTS (
                 SELECT 1 
                 FROM favorites f 
                 WHERE f.listing_id = l.id AND f.user_id = $2
             ) AS is_favorite
             FROM listings l
+            JOIN profiles p ON p.user_id = l.agent_id
+            LEFT JOIN profile_images pi ON pi.profile_id = p.profile_id
             LEFT JOIN listing_images li ON li.listing_id = l.id
-            INNER JOIN users u ON l.agent_id = u.id
             WHERE l.id = $1
             GROUP BY l.id, 
                      l.agent_name,
@@ -115,10 +121,11 @@ export const getListingById = async (req: Request, res: Response) => {
                      l.lng, 
                      l.status, 
                      l.created_at, 
-                     u.email;`;
+                     p.email,
+                     pi.profile_photo_url;`;
         const result = await pool.query(query, [listing_id, req.user!.userId]);
         const checkIfInFavorites = await pool.query(`SELECT * FROM favorites WHERE listing_id = $1 AND user_id = $2`, [result.rows[0].id, user_id])
-        const data = [{ ...result.rows[0], agent_email: result.rows[0].email, isFavorite: checkIfInFavorites.rows[0] ? true : false }]
+        const data = [{ ...result.rows[0], isFavorite: checkIfInFavorites.rows[0] ? true : false }]
         sendResponse(res, data);
     } catch (error) {
         console.log(error)
@@ -144,6 +151,8 @@ export const getListingsOnBound = async (req: Request, res: Response) => {
             l.lng,
             l.status,
             l.created_at,
+            p.email AS agent_email,
+            pi.profile_photo_url AS profile_photo,
             COALESCE(
                 json_agg(
                     json_build_object(
@@ -155,10 +164,12 @@ export const getListingsOnBound = async (req: Request, res: Response) => {
                 ) FILTER (WHERE li.id IS NOT NULL), '[]'
             ) AS images
             FROM listings as l
+            JOIN profiles p ON p.user_id = l.agent_id 
+            LEFT JOIN profile_images pi ON pi.profile_id = p.profile_id
             LEFT JOIN listing_images li ON li.listing_id = l.id
             WHERE l.lat BETWEEN $1 AND $2
             AND l.lng BETWEEN $3 AND $4
-            GROUP BY l.id;
+            GROUP BY l.id, p.email, pi.profile_photo_url
     `
     try {
         const response = await pool.query(query, [south, north, west, east]);
@@ -191,6 +202,8 @@ export const loadListingInitially = async (req: Request, res: Response) => {
                 l.lng,
                 l.status,
                 l.created_at,
+                p.email AS agent_email,
+                pi.profile_photo_url AS profile_photo,
                 COALESCE(
                     json_agg(
                         json_build_object(
@@ -209,11 +222,14 @@ export const loadListingInitially = async (req: Request, res: Response) => {
                     WHERE f.listing_id = l.id AND f.user_id = $1
                 ) AS is_favorite
             FROM listings l
+            JOIN profiles p ON p.user_id = l.agent_id 
+            LEFT JOIN profile_images pi ON pi.profile_id = p.profile_id
             LEFT JOIN listing_images li ON li.listing_id = l.id
-            GROUP BY l.id
+            GROUP BY l.id, p.email, pi.profile_photo_url
             ORDER BY l.created_at DESC
             LIMIT 10;
         `;
+        
         const result = await pool.query(query, [req.user!.userId]);
         if (result.rows.length) {
             sendResponse(res, [...result.rows]);
@@ -249,6 +265,7 @@ export const loadListings = async (req: Request, res: Response) => {
                 l.lng,
                 l.status,
                 l.created_at,
+                pi.profile_photo_url AS profile_photo,
                 COALESCE(
                     json_agg(
                         json_build_object(
@@ -267,6 +284,8 @@ export const loadListings = async (req: Request, res: Response) => {
                     WHERE f.listing_id = l.id AND f.user_id = $9
                 ) AS is_favorite
             FROM listings l
+            JOIN profiles p ON p.user_id = l.agent_id 
+            LEFT JOIN profile_images pi ON pi.profile_id = p.profile_id
             LEFT JOIN listing_images li ON li.listing_id = l.id
             WHERE
                 ($1 = 'any' OR l.property_type = $1)
@@ -284,7 +303,7 @@ export const loadListings = async (req: Request, res: Response) => {
                     $8::timestamptz IS NULL 
                     OR l.created_at < $8
                 )
-            GROUP BY l.id
+            GROUP BY l.id, pi.profile_photo_url
             ORDER BY l.created_at DESC
             LIMIT 10;
         `;
@@ -499,7 +518,6 @@ export async function searchListings(req: Request, res: Response) {
         const keyword = `%${params}%`
         const result = await pool.query(query, [keyword]);
         const data = result.rows;
-        console.log(data)
         if (data.length) {
             return sendResponse(res, data);
         }

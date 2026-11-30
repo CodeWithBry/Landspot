@@ -16,7 +16,7 @@ type FormAuth = {
 }
 
 export default function Singup() {
-  const { signup, registerWithGoogle } = useAuth();
+  const { signup, registerWithGoogle, cancelGoogleConfirmation } = useAuth();
   const navigation = useRouter();
   const path = useSearchParams();
   const [failedToCreateAccount, setFailedToCreateAccount] = useState<boolean>(false);
@@ -233,29 +233,45 @@ export default function Singup() {
             </div>
           </div>
 
-          <button
-            className="w-full py-3 bg-primary-500 cursor-pointer text-white font-serif font-semibold active:bg-primary-600"
-            onClick={handleSubmit}>
-            Create Account
-          </button>
-
-          <div className="flex gap-2 w-full items-center">
-            <hr className="bg-gray-500 h-0.5 w-full" />
-            <span className="font-semibold text-sm text-gray-500 text-nowrap">OR CONTINUE WITH</span>
-            <hr className="bg-gray-500 h-0.5 w-full" />
+          <div className="w-full flex gap-2 items-center">
+            <button
+              className="w-full py-3 bg-gray-100 cursor-pointer text-gray-400 border-gray-200 font-serif font-semibold transition active:text-gray-600 active:bg-gray-200 border-2 active:border-gray-500"
+              onClick={() => path.get("method") === "google" ? cancelGoogleConfirmation() : navigation.push("/login")}>
+              Cancel
+            </button>
+            <button
+              className="w-full py-3 bg-primary-500 cursor-pointer text-white font-serif font-semibold transition active:bg-primary-600"
+              onClick={handleSubmit}>
+              Create Account
+            </button>
           </div>
 
-          <button className="w-full flex items-center justify-center opacity-40 gap-2 py-3 bg-transparent border border-gray-400 cursor-pointer text-white font-serif font-semibold active:opacity-100"
-            onClick={() => {
-              window.location.href = `${process.env.NEXT_PUBLIC_API_URL}api/auth/google`
-            }} >
-            <img src="./google.png" width={30} height={30} />
-            <span className="text-black">Google</span>
-          </button>
+          {
+            !path.get("method") &&
+            <>
+              <div className="flex gap-2 w-full items-center">
+                <hr className="bg-gray-500 h-0.5 w-full" />
+                <span className="font-semibold text-sm text-gray-500 text-nowrap">OR CONTINUE WITH</span>
+                <hr className="bg-gray-500 h-0.5 w-full" />
+              </div>
+
+              <button className="w-full flex items-center justify-center opacity-40 gap-2 py-3 bg-transparent border border-gray-400 cursor-pointer text-white font-serif font-semibold active:opacity-100"
+                onClick={() => {
+                  window.location.href = `${process.env.NEXT_PUBLIC_API_URL}api/auth/google`
+                }} >
+                <img src="./google.png" width={30} height={30} />
+                <span className="text-black">Google</span>
+              </button>
+            </>
+          }
 
           <span className="font-serif font-semibold text-text-muted flex justify-center items-center mt-5 gap-1">
             Already have an account?
-            <Link href={"/login"} className="text-primary-500 hover:underline">Login</Link>
+            {path.get("method") === "google" ?
+              <button
+                className="text-primary-500 hover:underline"
+                onClick={cancelGoogleConfirmation}>Login</button> :
+              <Link href={"/login"} className="text-primary-500 hover:underline cursor-pointer">Login</Link>}
           </span>
         </div>
       </div>

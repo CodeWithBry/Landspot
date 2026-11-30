@@ -1,5 +1,39 @@
 @import "tailwindcss";
 @import 'leaflet/dist/leaflet.css';
+
+.leaflet-popup-content p {
+    margin: 0;
+}
+
+.leaflet-popup-content-wrapper {
+    background: transparent;
+}
+
+.leaflet-popup-content {
+    margin: 0;
+    background-color: transparent;
+}
+
+.leaflet-container a.leaflet-popup-close-button {
+    position: absolute;
+    top: 5%;
+    right: 4%;
+    scale: 1.1;
+    background-color: #06B6D4;
+    border-radius: 50%;
+    color: white;
+    transition: all .3s;
+}
+
+.leaflet-container a.leaflet-popup-close-button:hover {
+    color: white;
+    opacity: .8;
+}
+
+.leaflet-container a {
+    color: auto;
+}
+
 :root {
     --color-bg: #F8FAFC;
     --color-surface: #FFFFFF;

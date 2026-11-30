@@ -14,7 +14,6 @@ function UserCard({ prof }: { prof: ProfileType }) {
 
   async function handleFollow(isFollowed: boolean) {
     if(!profile) return;
-    console.log(isFollowed)
     if(!isFollowed) {
       const message = await follow(profile.profile_id, prof.profile_id);
       if(message == "Success") setGetProfile(prev => ({...prev, followed: true}));

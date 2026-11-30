@@ -1,7 +1,7 @@
 'use client'
 import { useFavorites } from "@/hooks/useFavorites";
 import { Listing } from "@/types/ListingType"
-import { Bookmark, Eye, Map, MapPin } from "lucide-react";
+import { Bookmark, Eye, Map, MapPin, Trash } from "lucide-react";
 import Link from "next/link";
 import { useEffect } from "react";
 
@@ -65,10 +65,10 @@ function FavoriteCard({ listing, handleRemoveFavorite }: Props) {
                                 })}
                             </p>
                             <button
-                                className="btn border-2 border-red-600 bg-gray-200 text-red-600 text-md"
+                                className="btn border-2 border-red-600 bg-red-600 text-white text-md transition hover:text-red-600 hover:bg-white hover:border-red-600"
                                 onClick={() => handleRemoveFavorite(listing)}>
-                                <Map size={16} />
-                                <span>Remove</span>
+                                <Trash size={16} />
+                                <span className="hidden md:block">Remove</span>
                             </button>
                         </div>
                     </div>

@@ -27,12 +27,16 @@ export async function sendMail(req: Request, res: Response) {
 
 export const getMails = async (req: Request, res: Response) => {
     try {
+        const {lastItem} = req.body;
         const result = await pool.query(`
             SELECT * FROM mails 
-            WHERE user_id = $1
+            WHERE user_id = $1 AND (
+                $2::timestamptz IS NULL 
+                OR mails.sent_at < $2
+            )
             ORDER BY sent_at DESC
             LIMIT 10;
-        `, [req.user!.userId]);
+        `, [req.user!.userId, lastItem?.sent_at]);
         sendResponse(res, result.rows);
     } catch (error) {
         if (error instanceof Error) sendError(res, error.message);

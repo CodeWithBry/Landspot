@@ -195,7 +195,7 @@ export default function ViewListing() {
                 <div className="*:font-serif max-w-280 w-full flex flex-col gap-2 mx-auto mb-5 px-8" >
                     <span className="text-xs text-primary-300">Contact Agent</span>
                     <div className="flex gap-2">
-                        <h2 className="w-10 h-10 flex place-items-center justify-center text-white rounded-full primary-gradient">{listing?.agent_name ? listing.agent_name[0].toLocaleUpperCase() : "U"}</h2>
+                        {listing?.profile_photo ? <img src={listing.profile_photo} className="w-10 h-10 flex place-items-center justify-center rounded-full shadow-md" /> : <h2 className="w-10 h-10 flex place-items-center justify-center text-white rounded-full primary-gradient">{listing?.agent_name && listing.agent_name[0].toLocaleUpperCase()}</h2>}
                         <div className="flex flex-col">
                             <p className="font-semibold">{listing?.agent_name}</p>
                             <span className="text-gray-500 text-sm">{listing?.agent_email}</span>

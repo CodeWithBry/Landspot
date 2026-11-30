@@ -16,6 +16,7 @@ export interface Listing {
   is_favorite?: boolean
   agent_email?: string
   agent_name?: string 
+  profile_photo?: string
 }
 
 export interface ListingForm {

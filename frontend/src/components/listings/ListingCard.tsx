@@ -7,7 +7,7 @@ import { Eye, Heart, Map, MapPin } from "lucide-react";
 import Link from "next/link";
 import { Dispatch, SetStateAction, useContext } from "react";
 
-type Props = { listing: Listing, setListingResult: Dispatch<SetStateAction<Listing[]>> }
+type Props = { listing: Listing, setListingResult: Dispatch<SetStateAction<(Listing)[]>> }
 
 function ListingCard({ listing, setListingResult }: Props) {
     const { setNotifs } = useContext(navContext) as NavigationContextType;
@@ -32,13 +32,22 @@ function ListingCard({ listing, setListingResult }: Props) {
                         }) : prev
                 })
                 const getMess = await handleFavoriteChange(listing, !listing.is_favorite);
-                if(getMess?.includes("Added")) {
-                    setNotifs(prev => [...prev, { notifMessage: "Click to show in Favorites", id: crypto.randomUUID(), isError: false, link: "/favorites/#"+listing_id }]);
+                if (getMess?.includes("Added")) {
+                    setNotifs(prev => [...prev, { notifMessage: "Click to show in Favorites", id: crypto.randomUUID(), isError: false, link: "/favorites/#" + listing_id }]);
                 }
             }
         } catch (error) {
             console.log(error);
             setNotifs(prev => [...prev, { notifMessage: "Error", id: crypto.randomUUID(), isError: true }]);
+            setListingResult(prev => {
+                return prev ?
+                    prev.map((list) => {
+                        if (list.id === listing_id) {
+                            return { ...list, is_favorite: !list.is_favorite };
+                        }
+                        return list
+                    }) : prev
+            })
             throw error;
         }
     }
@@ -68,10 +77,10 @@ function ListingCard({ listing, setListingResult }: Props) {
                             Agent Name:
                         </span>
                         <div className="flex gap-2 items-center w-full h-full">
-                            <h2 className="w-10 h-10 flex place-items-center justify-center text-white rounded-full primary-gradient">{listing?.agent_name && listing.agent_name[0].toLocaleUpperCase()}</h2>
+                            {listing.profile_photo ? <img src={listing.profile_photo} className="w-10 h-10 flex place-items-center justify-center rounded-full shadow-md" /> : <h2 className="w-10 h-10 flex place-items-center justify-center text-white rounded-full primary-gradient">{listing?.agent_name && listing.agent_name[0].toLocaleUpperCase()}</h2>}
                             <div className="flex flex-col">
                                 <p className="font-semibold tex-black text-sm sm:text-md">{listing?.agent_name}</p>
-                                <span className="text-gray-500 text-xs sm:text-sm">{listing?.agent_email}</span>
+                                <span className="text-gray-500 text-xs truncate sm:text-sm">{listing?.agent_email}</span>
                             </div>
                         </div>
                     </div>

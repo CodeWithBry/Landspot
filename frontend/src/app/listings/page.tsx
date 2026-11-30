@@ -73,6 +73,7 @@ function Listings() {
         try {
             const res = await loadListing(applyFilter ? { ...filterOptions } : { ...blankFilterOptions }, val, listingResult ? listingResult[listingResult?.length - 1] : null);
             if (res?.length && !(typeof res === "string")) {
+                if(res.length <= 9) setIslastItem(true);
                 setListingResult(prev => {
                     if (prev) return [...prev, ...res];
                     return prev;
@@ -92,26 +93,27 @@ function Listings() {
         }
     }
 
-    useEffect(() => {
-        async function loadListing() {
-            try {
-                const res = await loadListingInitially();
-                if (res?.length && !(typeof res === "string")) {
-                    setListingResult([...res]);
-                    return;
-                }
-                setNoResult(true);
-                setIslastItem(true);
-                setIsFetching(false);
-            } catch (error) {
-                setNoResult(true);
-                throw error;
-            } finally {
-                setIsFetching(false);
+    async function handleLoadListingInitially() {
+        try {
+            const res = await loadListingInitially();
+            console.log(res)
+            if (res?.length && !(typeof res === "string")) {
+                if(res.length <= 9) setIslastItem(true);
+                setListingResult([...res]);
             }
+            setNoResult(true);
+            setIslastItem(true);
+            setIsFetching(false);
+        } catch (error) {
+            setNoResult(true);
+            throw error;
+        } finally {
+            setIsFetching(false);
         }
+    }
 
-        if (!val) loadListing();
+    useEffect(() => {
+        if (!val) handleLoadListingInitially();
         else {
             filterListings(filterOptions);
             setIslastItem(false);

@@ -258,9 +258,9 @@ function Profile() {
 
                             {
                                 profile?.banner_photo_url ?
-                                    <img src={profile?.banner_photo_url ?? null} alt="banner_photo" className="mx-4 sm:mx-10 my-2 object-cover h-full w-full rounded-md shadow-sm" /> :
+                                    <img src={profile?.banner_photo_url ?? null} alt="banner_photo" className="md:mx-4 sm:mx-10 my-2 object-cover h-full w-full rounded-md shadow-sm" /> :
                                     <label
-                                        className="w-full h-full bg-gray-200 flex justify-center items-center mx-10 rounded-md">
+                                        className="w-full h-full bg-gray-200 flex justify-center items-center md:mx-10 rounded-md">
                                         <p className="text-xs w-fit text-gray-400">No Banner Photo.</p>
                                     </label>
                             }
@@ -274,7 +274,7 @@ function Profile() {
                                 onChange={(e) => handleOnPictureChange(e, "banner")} />
                         </div>
                         {/* Profile Image and Names */}
-                        <div className="flex flex-col items-center md:flex-row gap-4 mx-4 sm:mx-10 my-4">
+                        <div className="flex flex-col items-center md:flex-row gap-4 md:mx-4 sm:mx-10 my-4">
                             <div
                                 className="w-3/8  h-auto bg-gray-300 mt-[-80px] md:mt-0 md:w-40 md:h-40 flex shrink-0 justify-center items-center border-3 border-gray-500 rounded-full overflow-hidden cursor-pointer" >
                                 {/* <label className="absolute w-full h-full flex justify-center items-center opacity-0 bg-semi-transparent hover:opacity-100 transition-all" htmlFor="profile-picture">
@@ -328,7 +328,7 @@ function Profile() {
                         </div>
 
                         {/* Email, Contact Number and Bio */}
-                        <div className="flex flex-col gap-2 mx-4 sm:mx-10">
+                        <div className="flex flex-col gap-2 md:mx-4 sm:mx-10">
                             <div className="w-full h-px bg-gray-300 flex flex-col md:flex-row gap-4 my-4" />
                             <div className="flex flex-col sm:flex-row gap-2 w-full">
                                 <label htmlFor="email" className="flex flex-col w-full gap-1.5">
@@ -361,7 +361,7 @@ function Profile() {
                         </div>
 
                         {/* Social Media Accounts */}
-                        <div className="flex flex-col gap-2 mx-4 sm:mx-10 mb-5">
+                        <div className="flex flex-col gap-2 md:mx-4 sm:mx-10 mb-5">
                             <div className="w-full h-px bg-gray-300 flex flex-col md:flex-row gap-4 my-4" />
                             <div className="flex flex-col gap-2 w-full">
                                 {/* Social Media */}

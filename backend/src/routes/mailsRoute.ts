@@ -6,7 +6,7 @@ const router = Router();
 
 
 router.post("/send-mail", requireAuth, sendMail);
-router.get("/get-mails", requireAuth, getMails);
+router.post("/get-mails", requireAuth, getMails);
 router.get("/get-mail-by-id/:mail_id", requireAuth, getMailById);
 router.get("/seen-mail/:mail_id", requireAuth, seenMail)
 router.get("/unseen-mails-length", requireAuth, getUnseenMailsLength);

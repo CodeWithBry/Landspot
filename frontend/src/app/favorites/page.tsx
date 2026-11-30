@@ -18,7 +18,6 @@ export default function Favorites() {
     const [isFetching, setIsFetching] = useState<boolean>(true);
     const [isLastItem, setIsLastItem] = useState<boolean>(false);
     const [fetchingAgain, setFetchingAgain] = useState<boolean>(false);
-    const [highlightList, setHighlightList] = useState<string>("");
     const [favorites, setFavorites] = useState<Listing[]>([]);
 
     async function handleFavoritesFetch() {
@@ -26,6 +25,7 @@ export default function Favorites() {
         try {
             const result = await getFavorites(null);
             if (result?.map) {
+                if(result.length <= 9) setIsLastItem(true);
                 setFavorites([...result]);
             } else if (typeof result === "string") setIsLastItem(true);
         } catch (error) {
@@ -40,6 +40,7 @@ export default function Favorites() {
         try {
             const result = await getFavorites(favorites[favorites.length - 1]);
             if (result?.map) {
+                if(result.length <= 9) setIsLastItem(true);
                 setFavorites(prev => [...prev, ...result]);
             } else if (typeof result === "string") setIsLastItem(true);
         } catch (error) {

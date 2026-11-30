@@ -16,6 +16,7 @@ function Messages() {
     const [isFetching, setIsFetching] = useState<boolean>(false);
     const [showOnlyUnread, setShowOnlyUnread] = useState<boolean>(false);
     const [mails, setMails] = useState<MailType[]>([]);
+    const [isLastItem, setIsLastItem] = useState<boolean>(false);
     const [sortedMails, setSortedMails] = useState<SortedMailType[]>([]);
     const [unreadMails, setUnreadMails] = useState<SortedMailType[]>([]);
 
@@ -23,8 +24,11 @@ function Messages() {
         setIsFetching(true);
         try {
             if (user?.id) {
-                const result = await getMails(setUnseenMailsLength);
-                if (result?.length) setMails([...result]);
+                const result = await getMails(setUnseenMailsLength, mails[mails.length - 1]);
+                if (result?.length) {
+                    if (result.length <= 9) setIsLastItem(true);
+                    setMails([...result]);
+                }
             }
         } catch (error) {
             throw error;
@@ -87,9 +91,8 @@ function Messages() {
             const filterMails = cluster.mails.filter(mail => {
                 return mail.is_seen == false;
             });
-            return {...cluster, mails: filterMails};
+            return { ...cluster, mails: filterMails };
         }).filter(cluster => cluster.mails.length);
-        console.log(filteredUnreadMails)
         setShowOnlyUnread(true);
         setUnreadMails([...filteredUnreadMails]);
     }
@@ -103,8 +106,7 @@ function Messages() {
     }, [mails])
 
     useEffect(() => {
-        console.log(showOnlyUnread)
-        if(!showOnlyUnread) setUnreadMails([]);
+        if (!showOnlyUnread) setUnreadMails([]);
         else filterOnlyUnread();
     }, [showOnlyUnread])
 
@@ -164,6 +166,8 @@ function Messages() {
                                 )
                             )
                     }
+
+                    {isLastItem && <span className="text-center mx-auto my-2 font-serif text-gray-400">End of the Lists.</span>}
                 </div>
             </div>
         </section>

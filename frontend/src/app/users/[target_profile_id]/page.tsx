@@ -20,9 +20,8 @@ function ProfilePreview() {
     const { target_profile_id } = useParams<{ target_profile_id: string }>();
     const { showMenu, setShowMenu } = useContext(navContext) as NavigationContextType;
     const menuRef = useRef<HTMLDivElement | null>(null);
-    const { profile, getUserProfilePreview, getUserListingsPreview } = useAuth();
-    const [isProfileLoading, setIsProfileLoading] = useState<boolean>(false);
-    const [isProfileLoaded, setIsProfileLoaded] = useState<boolean>(false);
+    const { profile, getUserProfilePreview, getUserListingsPreview, follow, unFollow } = useAuth();
+    const [isProfileLoading, setIsProfileLoading] = useState<boolean>(true);
     const [isMenuVisible, setIsMenuVisible] = useState<boolean>(false);
     const [showBio, setShowBio] = useState<boolean>(true);
     const [showPersonalDetails, setShowPersonalDetails] = useState<boolean>(true);
@@ -31,7 +30,7 @@ function ProfilePreview() {
     const [fetchingAgain, setFetchingAgain] = useState<boolean>(false);
     const [noResult, setNoResult] = useState<boolean>(false);
     const [profilePreview, setProfilePreview] = useState<ProfileType | null>(null);
-    const [listings, setListings] = useState<Listing[]>([]);
+    const [listings, setListings] = useState<(Listing)[]>([]);
     const [sourceImage, setSourceImage] = useState<string>("");
     const [menuPosition, setMenuPosition] = useState<{ x: number, y: number }>({ x: 0, y: 0 });
     const imageStyle = {
@@ -69,9 +68,11 @@ function ProfilePreview() {
     async function getListings(user_id: string, fetchAgain: boolean) {
         setFetchingAgain(fetchAgain);
         try {
-            const getListing = await getUserListingsPreview(user_id, listings[listings.length - 1]);
+            const getListing = await getUserListingsPreview(user_id, listings[listings.length - 1]) as (Listing & {profile_photo: string})[];
 
-            if (getListing && getListing?.length != 0 && typeof getListing[0] != "string") {
+            if (!getListing) return setNoResult(true);
+
+            if (getListing?.length != 0 && typeof getListing[0] != "string") {
                 setListings(prev => {
                     if (fetchingAgain) {
                         return [...prev, ...getListing]
@@ -100,7 +101,6 @@ function ProfilePreview() {
             console.log(error);
         } finally {
             setIsProfileLoading(false);
-            setIsProfileLoaded(true);
         }
     }
 
@@ -129,12 +129,24 @@ function ProfilePreview() {
         }
     };
 
+    async function handleFollow(isFollowed: boolean) {
+        if (!profile || !profilePreview) return;
+        if (!isFollowed) {
+            setProfilePreview(prev => prev ? ({ ...prev, followed: true }) : prev);
+            const message = await follow(profile.profile_id, profilePreview.profile_id);
+            if (message != "Success") setProfilePreview(prev => prev ? ({ ...prev, followed: false }) : prev);
+        } else {
+            setProfilePreview(prev => prev ? ({ ...prev, followed: false }) : prev);
+            const message = await unFollow(profile.profile_id, profilePreview.profile_id);
+            if (message != "Success") setProfilePreview(prev => prev ? ({ ...prev, followed: true }) : prev);
+        }
+    }
+
     useEffect(() => {
         const controller = new AbortController();
 
         if (target_profile_id) {
             setIsProfileLoading(true);
-            setIsProfileLoaded(false);
             (async () => getUserProfile(controller))();
 
         }
@@ -266,7 +278,9 @@ function ProfilePreview() {
                                         </div>
                                         {/* Right */}
                                         <div className="flex gap-2 ">
-                                            <button className="btn text-sm justify-center h-fit px-2 py-2 bg-accent-400 text-white">
+                                            <button
+                                                className="btn text-sm justify-center h-fit px-2 py-2 bg-accent-400 text-white"
+                                                onClick={() => { profilePreview?.followed != undefined && handleFollow(profilePreview.followed) }} >
                                                 <UserRoundCheck scale={1} size={18} />
                                                 {profilePreview?.followed ? "Followed" : "Follow"}
                                             </button>
@@ -362,7 +376,7 @@ function ProfilePreview() {
                                 <div className="flex justify-baseline items-center shadow-sm p-4 rounded-md mx-1.5">
                                     <h2 className="text-l font-serif font-bold ">Posts</h2>
                                 </div>
-                                <div className="flex flex-col gap-2 w-full">
+                                <div className="flex flex-col gap-2 pb-2 w-full">
                                     {
                                         isFetching ?
                                             Array.from({ length: 5 }).map((_, idx) => <ListingSkeleton key={idx} />) :

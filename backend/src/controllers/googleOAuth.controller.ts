@@ -59,7 +59,6 @@ export const linkGoogleAccount = async (req: Request, res: Response) => {
         }
 
         if (purpose == "change-link") {
-            console.log(purpose)
             await client.query(`
                 UPDATE user_auth_providers
                 SET provider_email = $1
@@ -103,8 +102,18 @@ export const linkGoogleAccount = async (req: Request, res: Response) => {
 
 export const cancelLinkAccount = async (req: Request, res: Response) => {
     try {
-
+        const pendingToken = req.cookies.google_pending_token;
+        const hashToken = createHashCode(0, pendingToken);
+        const isDeleted = (await pool.query(`
+            DELETE FROM google_oauth_pending
+            WHERE token_hash = $1
+            RETURNING token_hash;    
+        `, [hashToken[1]])).rows;
+        
+        if(!isDeleted.length) return sendError(res, "Delete unsuccessful.");
+        sendResponse(res, "Deleted successfully!");
     } catch (error) {
+        console.log(error);
         return sendError(res, 'Google authentication failed', 500);
     }
 }
@@ -117,7 +126,6 @@ export const googleCallBack = async (req: Request, res: Response) => {
         }
         const cookieState = req.cookies.google_oauth_state;
         res.clearCookie('google_oauth_state', { ...clearCookieOptions, sameSite: 'lax' });
-        // console.log(typeof state)
         if (typeof state !== 'string' || !cookieState || state !== cookieState) return sendError(res, 'Invalid OAuth state', 403);
 
         const hashCode = createHashCode(32, state);
@@ -178,9 +186,10 @@ export const googleCallBack = async (req: Request, res: Response) => {
             [email]
         )).rows;
 
-        const purpose = existingUser.length ? 'link' : 'register'; //if not exist, the token_auth is to register another account
+        //if not exist, the token_auth is to register another account
+        const purpose = existingUser.length ? 'link' : 'register'; 
         const [pendingToken, pendingTokenHash] = createHashCode(32);
-        if (validState.rows[0].user_id || existingUser || connectedGoogleAccount.rows[0].id) {
+        if (validState.rows[0]?.user_id  || existingUser.length || connectedGoogleAccount.rows.length) {
             await pool.query(
                 `INSERT INTO google_oauth_pending
                     (user_id, token_hash, provider_user_id, provider_email,

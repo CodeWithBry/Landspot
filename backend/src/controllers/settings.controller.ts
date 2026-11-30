@@ -10,7 +10,6 @@ export const createUserSetting = async (client: PoolClient, userId: string, res:
             INSERT INTO user_settings (
                 user_id,
                 profile_visibility,
-                show_email,
                 show_phone_number,
                 show_favorites,
                 allow_following,
@@ -33,7 +32,6 @@ export const getUserSettings = async (req: Request, res: Response) => {
                 us.setting_id,
                 us.user_id,
                 us.profile_visibility,
-                us.show_email,
                 us.show_phone_number,
                 us.show_favorites,
                 us.allow_following,
@@ -62,7 +60,6 @@ export const getUserSettings = async (req: Request, res: Response) => {
                 us.setting_id,
                 us.user_id,
                 us.profile_visibility,
-                us.show_email,
                 us.show_phone_number,
                 us.show_favorites,
                 us.allow_following,
@@ -87,7 +84,6 @@ export const getUserSettings = async (req: Request, res: Response) => {
 export const updateUserSettings = async (req: Request, res: Response) => {
     try {
         let {
-            setting_id,
             profile_visibility,
             show_email,
             show_phone_number,
@@ -100,7 +96,6 @@ export const updateUserSettings = async (req: Request, res: Response) => {
             `INSERT INTO user_settings (
                 user_id,
                 profile_visibility,
-                show_email,
                 show_phone_number,
                 show_favorites,
                 allow_following,
@@ -111,7 +106,6 @@ export const updateUserSettings = async (req: Request, res: Response) => {
             ON CONFLICT (user_id)
             DO UPDATE SET
                 profile_visibility = EXCLUDED.profile_visibility,
-                show_email = EXCLUDED.show_email,
                 show_phone_number = EXCLUDED.show_phone_number,
                 show_favorites = EXCLUDED.show_favorites,
                 allow_following = EXCLUDED.allow_following,
@@ -147,7 +141,6 @@ export const restoreToDefault = async (req: Request, res: Response) => {
             setting_id,
             user_id,
             profile_visibility,
-            show_email,
             show_phone_number,
             show_favorites,
             allow_following,
@@ -157,7 +150,6 @@ export const restoreToDefault = async (req: Request, res: Response) => {
         const query = `
             UPDATE user_settings
             SET profile_visibility = 'public',
-                show_email = TRUE,
                 show_phone_number = TRUE,
                 show_favorites = TRUE,
                 allow_following = TRUE,
@@ -170,7 +162,6 @@ export const restoreToDefault = async (req: Request, res: Response) => {
             setting_id,
             user_id,
             profile_visibility,
-            show_email,
             show_phone_number,
             show_favorites,
             allow_following,

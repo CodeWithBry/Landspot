@@ -8,9 +8,9 @@ import { useSearchParams, useRouter } from 'next/navigation';
 import { ChangeEvent, useContext, useEffect, useState } from 'react'
 
 function OTPPageConfirmation() {
-    const {setNotifs} = useContext(navContext) as NavigationContextType;
-    const {sendOTPToMail, confirmOTP} = useAuth();
-    const router =  useRouter();
+    const { setNotifs } = useContext(navContext) as NavigationContextType;
+    const { sendOTPToMail, confirmOTP } = useAuth();
+    const router = useRouter();
     const purpose = useSearchParams().get("purpose");
     const [isProcessing, setIsProcessing] = useState<boolean>(false);
     const [otpNumber, setOtpNumber] = useState<string>("");
@@ -26,44 +26,27 @@ function OTPPageConfirmation() {
     }
 
     async function resendOTP() {
-        if(resendCooldown > 0) return;
+        if (resendCooldown > 0) return;
         setIsProcessing(true);
-        try {
-            const res = await sendOTPToMail();
-            if(res) {
-                setResendCooldown(60);
-                setTimer(600);
-                setNotifs(prev => [...prev, { notifMessage: "OTP sent! Check your gmail.", id: crypto.randomUUID(), isError: false }])
-            }
-        } catch (error) {
-            console.log(error);
-            setNotifs(prev => [...prev, { notifMessage: "Can't send OTP. Please try again", id: crypto.randomUUID(), isError: true }])
-        } finally {
-            setIsProcessing(false);
+        const res = await sendOTPToMail();
+        if (res) {
+            setResendCooldown(60);
+            setTimer(600);
+            setNotifs(prev => [...prev, { notifMessage: "OTP sent! Check your gmail.", id: crypto.randomUUID(), isError: false }])
         }
     }
 
     async function handleConfirmOTP() {
         setIsProcessing(true);
-        try {
-            if(purpose) await confirmOTP(otpNumber, purpose);
-        } catch (error) {
-            console.log(error);
-            setNotifs(prev => [...prev, { notifMessage: "OTP Not Match!. Please try again", id: crypto.randomUUID(), isError: true }])
-        } finally {
-            setIsProcessing(false);
-        }
+        if (purpose) confirmOTP(otpNumber, purpose);
+        setIsProcessing(false);
     }
 
-    async function handleCancelGoogleConfirmation () {
-        try {
-            const result = await api.delete("/api/auth/google/cancel-confirmation");
-            if(result.data.data) {
-                if(purpose == "change-link") router.push("/");
-                else router.push("/login");
-            } 
-        } catch (error) {
-            console.log(error);
+    async function handleCancelGoogleConfirmation() {
+        const result = await api.delete("/api/auth/google/cancel-confirmation");
+        if (result.data.data) {
+            if (purpose == "change-link") router.push("/");
+            else router.push("/login");
         }
     }
 
@@ -78,7 +61,7 @@ function OTPPageConfirmation() {
     }, [timer]);
 
     useEffect(() => {
-        if(resendCooldown <= 0) return;
+        if (resendCooldown <= 0) return;
 
         const timer = setInterval(() => setResendCooldown(prev => prev - 1), 1000);
         return () => clearInterval(timer);
@@ -131,13 +114,13 @@ function OTPPageConfirmation() {
                         <div className='flex items-center justify-center gap-2'>
                             <span className='font-serif text-md text-gray-400'> Didn't receive OTP? </span>
                             <button className={`font-serif text-md text-accent-600 border-0 font-semibold cursor-pointer ${resendCooldown > 0 && "opacity-70"}`}
-                               onClick={resendOTP} >{resendCooldown > 0 ? resendCooldown : "Resend OTP"}</button>
+                                onClick={resendOTP} >{resendCooldown > 0 ? resendCooldown : "Resend OTP"}</button>
                         </div>
                         <div className='flex justify-center align-center gap-2 w-full'>
                             <button className='btn max-w-50 w-full h-fit flex justify-center py-2 text-md text-white bg-gray-400' onClick={handleCancelGoogleConfirmation}>
                                 Cancel
                             </button>
-                            <button 
+                            <button
                                 className='btn max-w-50 w-full h-fit flex justify-center py-2 text-md text-white bg-accent-400'
                                 onClick={handleConfirmOTP} >
                                 Confirm

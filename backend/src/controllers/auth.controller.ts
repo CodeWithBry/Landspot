@@ -69,7 +69,7 @@ export const login = async (req: Request, res: Response) => {
         throw error;
     }
 }
-    
+
 export const logOut = async (req: Request, res: Response) => {
     try {
         res.clearCookie("access_token", {
@@ -307,21 +307,20 @@ export const getUserProfilePreview = async (req: Request, res: Response) => {
                 p.user_id,
                 p.profile_id,
                 p.role,
-                p.email,
                 p.first_name,
                 p.last_name,
-                p.phone_number,
                 p.bio,
                 p.facebook_acc,
                 p.instagram_acc,
                 p.linkedin_acc,
                 p.website_link,
+                p.email,
+                CASE 
+                    WHEN COALESCE(us.show_phone_number, true) THEN p.phone_number
+                    ELSE NULL
+                END AS phone_number,
                 pi.profile_photo_url AS profile_photo_url,
-                u.user_name,
-                (
-                    SELECT banner_url FROM banner_images
-                    WHERE profile_id = p.profile_id
-                ) AS banner_photo_url,
+                (SELECT banner_url FROM banner_images WHERE profile_id = p.profile_id) AS banner_photo_url,
                 EXISTS (
                     SELECT 1 FROM followers f
                     WHERE f.profile_id = p.profile_id AND (
@@ -329,16 +328,11 @@ export const getUserProfilePreview = async (req: Request, res: Response) => {
                         AND f.follower_profile_id = $1 
                     )
                 ) AS followed,
-                (
-                    SELECT COUNT(*)
-                    FROM followers f
-                    WHERE f.profile_id = p.profile_id
-                ) AS followers
+                (SELECT COUNT(*) FROM followers f WHERE f.profile_id = p.profile_id) AS followers
             FROM profiles p
-            LEFT JOIN profile_images pi 
-                ON pi.profile_id = p.profile_id
-            JOIN users u 
-                ON u.id = p.user_id
+            LEFT JOIN profile_images pi ON pi.profile_id = p.profile_id
+            LEFT JOIN user_settings us ON us.user_id = p.user_id
+            JOIN users u ON u.id = p.user_id
             WHERE p.profile_id = $2;
         `;
         const result = await pool.query(query, [profile_id, target_profile_id]);
@@ -374,6 +368,7 @@ export const getUserListingsPreview = async (req: Request, res: Response) => {
                 l.lng,
                 l.status,
                 l.created_at,
+                pi.profile_photo_url AS profile_photo,
                 COALESCE(
                     json_agg(
                         json_build_object(
@@ -386,14 +381,16 @@ export const getUserListingsPreview = async (req: Request, res: Response) => {
                     '[]'
                 ) AS images
             FROM listings l
-            JOIN listing_images li ON li.listing_id = l.id
+            JOIN profiles p ON l.agent_id = p.user_id
+            LEFT JOIN profile_images pi ON pi.profile_id = p.profile_id
+            LEFT JOIN listing_images li ON li.listing_id = l.id
             WHERE 
                 l.agent_id = $1
                 AND (
                     $2::timestamptz IS NULL 
                     OR l.created_at < $2
                 )
-            GROUP BY l.id
+            GROUP BY l.id, pi.profile_photo_url
             ORDER BY l.created_at DESC
             LIMIT 5;
         `

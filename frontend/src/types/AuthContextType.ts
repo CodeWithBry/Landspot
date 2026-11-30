@@ -13,11 +13,11 @@ export type SignupType = (email: string, name: string, password: string, role: "
 export type LoginType = (email: string, password: string) => Promise<User | undefined>;
 export type LogoutType = (push: boolean) => Promise<string | undefined>;
 export type RegisterWithGoogleType = (username: string, role: "buyer" | "agent", password: string) => Promise<string | undefined>;
-export type LinkWithGoogleType = (purpose?: string) => Promise<string | undefined>;
+export type LinkWithGoogleType = (purpose?: string) => void;
 export type ChangeVerifiedEmailType = () => void;
 export type CancelGoogleConfirmationType = () => void;
 export type SendOTPToMailType = (email?: string) => Promise<boolean | undefined | Error>;
-export type ConfirmOTPType = (otp: string, purpose: string) => Promise<boolean | undefined | Error>;
+export type ConfirmOTPType = (otp: string, purpose: string) => void;
 export type GetUsersType = (last_item: ProfileType | null, follower_profile_id: string | null, signal: AbortSignal) => Promise<ProfileType[] | undefined>;
 export type GetProfileType = () => Promise<ProfileType | null | undefined>;
 export type UpdateProfilePicture = (file: File, profile_id: string) => Promise<string | undefined>;
@@ -26,7 +26,7 @@ export type UpdateProfile = (profile: ProfileType) => void;
 export type FollowType = (follower_id: string, followed_id: string) => Promise<string | undefined>;
 export type UnFollowType = (follower_id: string, followed_id: string) => Promise<string | undefined>;
 export type GetUserProfilePreviewType = (profile_id: string | undefined, target_profile_id: string, signal: AbortSignal) => Promise<undefined | ProfileType>
-export type GetUserListingsPreviewType = (user_id: string, last_item: Listing | null) => Promise<undefined | Listing[]>
+export type GetUserListingsPreviewType = (user_id: string, last_item: (Listing) | null) => Promise<undefined | (Listing)[]>
 
 export type AuthContextType = {
     loadingAuthentication: boolean,
@@ -39,7 +39,6 @@ export type AuthContextType = {
     login: LoginType,
     logout: LogoutType,
     registerWithGoogle: RegisterWithGoogleType,
-    linkWithGoogle: LinkWithGoogleType,
     changeVerifiedEmail: ChangeVerifiedEmailType,
     cancelGoogleConfirmation: CancelGoogleConfirmationType
     sendOTPToMail: SendOTPToMailType,

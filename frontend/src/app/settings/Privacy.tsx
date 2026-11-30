@@ -61,13 +61,6 @@ function Privacy(props: PrivacyProps) {
 
                 <div className="flex flex-col gap-2">
                     <h5 className="text-md font-serif font-bold">Contact Information</h5>
-                    <label htmlFor="email-address" className="flex justify-baseline items-center ml-3 gap-2">
-                        <input type="checkbox" id="email-address" className="w-4.5 h-4.5" checked={settings.show_email} onChange={e => {
-                            setShowSave(true);
-                            setSettings(prev => ({ ...prev, show_email: e.target.checked }));
-                        }} />
-                        <span>Show my email address</span>
-                    </label>
                     <label htmlFor="phone-number" className="flex justify-baseline items-center ml-3 gap-2">
                         <input type="checkbox" id="phone-number" className="w-4.5 h-4.5" checked={settings.show_phone_number} onChange={e => {
                             setShowSave(true);
