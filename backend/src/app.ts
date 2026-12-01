@@ -13,16 +13,11 @@ import cookieParser from "cookie-parser";
 
 export const app = express();
 
-const allowedOrigins = [
-    'http://localhost:3000',
-    'https://landspot.vercel.app'
-];
-
 app.use(cors({ 
-    origin: allowedOrigins,
+    origin: 'https://landspot.vercel.app',
     credentials: true,
 }))
-app.use(express.json())
+app.use(express.json());
 app.use(cookieParser());
 
 app.use('/api/auth', AuthRouter);
