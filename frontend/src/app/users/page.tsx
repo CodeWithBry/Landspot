@@ -125,17 +125,8 @@ function Users() {
                                     value={debounceVal}
                                     onChange={(e) => {
                                         setDebounceVal(e.target.value)
-                                        // setFilterOptions(prev => ({ ...prev, description: e.target.value }))
                                     }} />
                             </label>
-                            {/* <button
-                                onClick={() => {
-                                    // setShowFilterBox(prev => !prev);
-                                }}
-                                className="btn h-full bg-accent-400 text-white hover:opacity-70 active:opacity-90">
-                                <Filter size={16} />
-                                <span className="md:block hidden">Filter Options</span>
-                            </button> */}
                         </div>
                     </div>
                 </header>
@@ -149,7 +140,7 @@ function Users() {
                                     <UserCard key={profile.user_id} prof={profile} />)
                         }
                     </div>
-                    {
+                    {/* {
                         isFetchingAgain ?
                             <div className="border-5 border-accent-500 border-b-transparent w-12 h-12 shrink-0 mx-auto block bg-transparent animate-spin rounded-full" /> :
                             isLastItem ?
@@ -170,7 +161,7 @@ function Users() {
                                     }}>
                                     Load More
                                 </button>
-                    }
+                    } */}
                 </div>
             </div>
         </section >

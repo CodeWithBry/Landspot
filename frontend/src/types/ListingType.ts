@@ -17,6 +17,7 @@ export interface Listing {
   agent_email?: string
   agent_name?: string 
   profile_photo?: string
+  profile_id: string
 }
 
 export interface ListingForm {

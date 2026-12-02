@@ -39,6 +39,7 @@ export const getListings = async (req: Request, res: Response) => {
             l.status,
             l.created_at,
             p.email AS agent_email,
+            p.profile_id,
             pi.profile_photo_url AS profile_photo,
             COALESCE(
                 json_agg(
@@ -56,7 +57,7 @@ export const getListings = async (req: Request, res: Response) => {
             LEFT JOIN listing_images li ON li.listing_id = l.id
             WHERE 
                 l.created_at > $1
-            GROUP BY l.id, pi.profile_photo_url
+            GROUP BY l.id, p.profile_id, pi.profile_photo_url
             ORDER BY l.created_at DESC
         ;`);
         sendResponse(res, [...result.rows]);
@@ -86,6 +87,7 @@ export const getListingById = async (req: Request, res: Response) => {
                 l.status,
                 l.created_at,
                 p.email AS agent_email,
+                p.profile_id,
                 pi.profile_photo_url AS profile_photo,
                 COALESCE(
                     json_agg(
@@ -107,7 +109,7 @@ export const getListingById = async (req: Request, res: Response) => {
             LEFT JOIN profile_images pi ON pi.profile_id = p.profile_id
             LEFT JOIN listing_images li ON li.listing_id = l.id
             WHERE l.id = $1
-            GROUP BY l.id, 
+            GROUP BY l.id, p.profile_id, 
                      l.agent_name,
                      l.agent_id, 
                      l.title, 
@@ -152,6 +154,7 @@ export const getListingsOnBound = async (req: Request, res: Response) => {
             l.status,
             l.created_at,
             p.email AS agent_email,
+            p.profile_id,
             pi.profile_photo_url AS profile_photo,
             COALESCE(
                 json_agg(
@@ -169,7 +172,7 @@ export const getListingsOnBound = async (req: Request, res: Response) => {
             LEFT JOIN listing_images li ON li.listing_id = l.id
             WHERE l.lat BETWEEN $1 AND $2
             AND l.lng BETWEEN $3 AND $4
-            GROUP BY l.id, p.email, pi.profile_photo_url
+            GROUP BY l.id, p.profile_id, p.email, pi.profile_photo_url
     `
     try {
         const response = await pool.query(query, [south, north, west, east]);
@@ -203,6 +206,7 @@ export const loadListingInitially = async (req: Request, res: Response) => {
                 l.status,
                 l.created_at,
                 p.email AS agent_email,
+                p.profile_id,
                 pi.profile_photo_url AS profile_photo,
                 COALESCE(
                     json_agg(
@@ -225,7 +229,7 @@ export const loadListingInitially = async (req: Request, res: Response) => {
             JOIN profiles p ON p.user_id = l.agent_id 
             LEFT JOIN profile_images pi ON pi.profile_id = p.profile_id
             LEFT JOIN listing_images li ON li.listing_id = l.id
-            GROUP BY l.id, p.email, pi.profile_photo_url
+            GROUP BY l.id, p.profile_id, p.email, pi.profile_photo_url
             ORDER BY l.created_at DESC
             LIMIT 10;
         `;
@@ -265,6 +269,7 @@ export const loadListings = async (req: Request, res: Response) => {
                 l.lng,
                 l.status,
                 l.created_at,
+                p.profile_id,
                 pi.profile_photo_url AS profile_photo,
                 COALESCE(
                     json_agg(
@@ -303,7 +308,7 @@ export const loadListings = async (req: Request, res: Response) => {
                     $8::timestamptz IS NULL 
                     OR l.created_at < $8
                 )
-            GROUP BY l.id, pi.profile_photo_url
+            GROUP BY l.id, p.profile_id, pi.profile_photo_url
             ORDER BY l.created_at DESC
             LIMIT 10;
         `;
@@ -512,7 +517,7 @@ export async function searchListings(req: Request, res: Response) {
             WHERE
                 l.title ILIKE $1
                 OR l.description ILIKE $1
-            GROUP BY l.id
+            GROUP BY l.id, p.profile_id
             ORDER BY l.created_at DESC
         `;
         const keyword = `%${params}%`

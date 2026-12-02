@@ -249,6 +249,7 @@
         position: relative;
         overflow: hidden;
         background-color: color-mix(in srgb, var(--color-neutral-200, #e5e7eb) 100%, transparent);
+        box-shadow: 0 1px 5px 2px rgb(209, 209, 209);
     }
 
     .listing-skeleton::after, .loading-component:after {

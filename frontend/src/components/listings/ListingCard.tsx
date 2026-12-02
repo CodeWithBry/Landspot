@@ -5,7 +5,7 @@ import { Listing } from "@/types/ListingType"
 import { NavigationContextType } from "@/types/NavigationContextType";
 import { Eye, Heart, Map, MapPin } from "lucide-react";
 import Link from "next/link";
-import { Dispatch, SetStateAction, useContext } from "react";
+import { Dispatch, SetStateAction, useContext, useState } from "react";
 
 type Props = { listing: Listing, setListingResult: Dispatch<SetStateAction<(Listing)[]>> }
 
@@ -13,6 +13,7 @@ function ListingCard({ listing, setListingResult }: Props) {
     const { setNotifs } = useContext(navContext) as NavigationContextType;
     const { handleFavoriteChange } = useFavorites();
     const { user } = useAuth();
+    const [isReacting, setIsReacting] = useState<boolean>(false);
     const imageStyle = {
         backgroundImage: `url("${listing?.images && listing.images[0]?.cloudinary_url ? listing.images[0].cloudinary_url : "./dummy_apartment.png"}")`,
         backgroundPosition: "center",
@@ -20,6 +21,8 @@ function ListingCard({ listing, setListingResult }: Props) {
     }
 
     async function addToFavorite(listing_id: string) {
+        if(isReacting) return;
+        setIsReacting(true);
         try {
             if (user?.id) {
                 setListingResult(prev => {
@@ -49,7 +52,7 @@ function ListingCard({ listing, setListingResult }: Props) {
                     }) : prev
             })
             throw error;
-        }
+        } finally { setIsReacting(false) }
     }
 
     return (
@@ -77,7 +80,10 @@ function ListingCard({ listing, setListingResult }: Props) {
                             Agent Name:
                         </span>
                         <div className="flex gap-2 items-center w-full h-full">
-                            {listing.profile_photo ? <img src={listing.profile_photo} className="w-10 h-10 flex place-items-center justify-center rounded-full shadow-md" /> : <h2 className="w-10 h-10 flex place-items-center justify-center text-white rounded-full primary-gradient">{listing?.agent_name && listing.agent_name[0].toLocaleUpperCase()}</h2>}
+                            <button className="relative border-none bg-transparent">
+                                {!window.location.href.includes("users") && <Link href={process.env.NEXT_PUBLIC_FRONTEND_URL + "users/" + listing.profile_id} className="w-full h-full z-1 absolute top-0 left-0" />}
+                                {listing.profile_photo ? <img src={listing.profile_photo} className="w-10 h-10 flex place-items-center justify-center rounded-full shadow-md" /> : <h2 className="w-10 h-10 flex place-items-center justify-center text-white rounded-full primary-gradient">{listing?.agent_name && listing.agent_name[0].toLocaleUpperCase()}</h2>}
+                            </button>
                             <div className="flex flex-col">
                                 <p className="font-semibold tex-black text-sm sm:text-md">{listing?.agent_name}</p>
                                 <span className="text-gray-500 text-xs truncate sm:text-sm">{listing?.agent_email}</span>
@@ -101,6 +107,7 @@ function ListingCard({ listing, setListingResult }: Props) {
 
                             <button
                                 onClick={() => addToFavorite(listing.id)}
+                                disabled={isReacting}
                                 className={`btn ml-auto bg-accent-400 text-white [1400px]:text-md text-sm`}>
                                 {listing.is_favorite ? <Heart fill="white" /> : <Heart />}
                                 <span className="md:block hidden">Add to favorites</span>

@@ -256,7 +256,7 @@ function ProfilePreview() {
                             <div className="flex">
                                 <div className="flex flex-col md:flex-row items-center w-full my-4">
                                     <label
-                                        className="border-2 border-gray-400 rounded-full w-40 h-40 shrink-0 cursor-pointer"
+                                        className={`border-2 border-gray-400 rounded-full w-40 h-40 shrink-0 ${profilePreview?.profile_photo_url != null && "cursor-pointer"}`}
                                         style={{ ...imageStyle }}
                                         onClick={() => setSourceImage(profilePreview?.profile_photo_url ?? "")}>
 

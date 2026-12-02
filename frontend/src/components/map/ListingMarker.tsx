@@ -73,7 +73,9 @@ function PopUpDetails(props: { listing: Listing, }) {
             {/* Agent Information */}
             {(listing?.agent_name || listing?.agent_email) && (
                 <div className="mt-2 flex items-center gap-2.5 py-2 border-t border-slate-700">
-                    {listing.profile_photo ? <img src={listing.profile_photo} className="w-10 h-10 flex place-items-center justify-center rounded-full shadow-md" /> : <h2 className="w-10 h-10 flex place-items-center justify-center text-white rounded-full primary-gradient">{listing?.agent_name && listing.agent_name[0].toLocaleUpperCase()}</h2>}
+                    <Link href={process.env.NEXT_PUBLIC_FRONTEND_URL + "users/" + listing.profile_id}>
+                        {listing.profile_photo ? <img src={listing.profile_photo} className="w-10 h-10 flex place-items-center justify-center rounded-full shadow-md" /> : <h2 className="w-10 h-10 flex place-items-center justify-center text-white rounded-full primary-gradient">{listing?.agent_name && listing.agent_name[0].toLocaleUpperCase()}</h2>}
+                    </Link>
 
                     <div className="min-w-0 flex-1">
                         <p className="truncate text-xs font-semibold text-gray-700">
@@ -106,7 +108,7 @@ export function ListingMarker({ listing, locationIcon }: { listing: Listing, loc
         icon={priceIcon(listing.price, locationIcon ?? "./loc.png")}
     >
         <Popup className="px-0">
-            <PopUpDetails listing={listing}/>
+            <PopUpDetails listing={listing} />
         </Popup>
     </Marker>
 }
